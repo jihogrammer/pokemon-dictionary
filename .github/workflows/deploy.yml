@@ -1,0 +1,35 @@
+name: Deploy Web UI
+on:
+  workflow_run:
+    workflows: ["Batch Indexing"]
+    types: [completed]
+  push:
+    paths: [ 'web-ui/**' ]
+    branches: [ main ]
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with: { node-version: 18 }
+      - name: Build React
+        run: |
+          cd web-ui
+          npm ci
+          npm run build
+      - name: Download data artifact (if from workflow_run)
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v3
+        with:
+          name: pokemon-data
+          path: web-ui/dist/data
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./web-ui/dist
+          keep_files: true

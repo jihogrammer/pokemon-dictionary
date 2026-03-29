@@ -1,0 +1,31 @@
+name: Batch Indexing
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'batch/**', 'search-engine/**' ]
+  schedule:
+    - cron: '0 0 * * 0'  # 일요일 00:00
+  workflow_dispatch:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions-rs/toolchain@v1
+        with: { toolchain: stable, default: true }
+      - name: Run batch
+        run: cd batch && cargo run --release
+      - name: Upload data artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: pokemon-data
+          path: data/
+      - name: Deploy to gh-pages (data only)
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./data
+          destination_dir: data
+          keep_files: true

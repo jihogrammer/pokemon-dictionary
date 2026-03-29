@@ -97,8 +97,8 @@ IndexedDB 캐싱   터미널 출력
 - [X] GitHub 레포지토리 생성 (`pokemon-dictionary`)
 - [X] `.gitignore` 작성 (target/, node_modules/, data/, pkg/, dist/)
 - [X] `README.md` 초안 (프로젝트 비전, 구조 개요)
-- [ ] `.github/workflows/batch.yml` 템플릿 생성
-- [ ] `.github/workflows/deploy.yml` 템플릿 생성
+- [X] `.github/workflows/batch.yml` 템플릿 생성
+- [X] `.github/workflows/deploy.yml` 템플릿 생성
 - [ ] 로컬 개발 폴더 구조 생성 (위 설계도 참고)
 
 ### Phase 1 (배치 파이프라인) - P0
