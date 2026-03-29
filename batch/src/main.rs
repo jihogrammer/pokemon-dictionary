@@ -1,9 +1,17 @@
 mod fetch;
+mod model;
 
+use futures::StreamExt;
+use std::fs;
+use std::fs::File;
+use std::io::BufWriter; // StreamExt 트레이트 임포트
+
+use crate::model::pokemon::Pokemon;
 use anyhow::Result;
 use dotenv::dotenv;
-use fetch::client::{NamedAPIResource, PokeApiClient}; // PokemonDetail 제거 (사용 안 함)
-use log::{info, warn};
+use fetch::client::PokeApiClient; // PokemonDetail 제거 (사용 안 함)
+use futures::stream::{self, TryStreamExt};
+use log::info;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -13,18 +21,22 @@ async fn main() -> Result<()> {
     env_logger::init();
     let client = PokeApiClient::new(5);
 
-    let pokemon_list: Vec<NamedAPIResource> = client.fetch_pokemon_list(2000).await?;
+    let pokemon_list = client.fetch_pokemon_list(2000).await?;
     info!("Total pokemon in list: {}", pokemon_list.len());
 
-    let details = client.fetch_many_details(&pokemon_list, 10).await;
-    let mut successful = Vec::new();
-    for (i, res) in details.into_iter().enumerate() {
-        match res {
-            Ok(detail) => successful.push(detail),
-            Err(e) => warn!("Failed to fetch {}: {}", pokemon_list[i].name, e),
-        }
-    }
-    info!("Successfully fetched {} details", successful.len());
+    // 병렬 요청 + fail-fast
+    let successful: Vec<Pokemon> = stream::iter(pokemon_list)
+        .map(|resource| client.fetch_pokemon_detail(resource.url))
+        .buffer_unordered(10)
+        .try_collect()
+        .await?;
+
+    info!("Successfully fetched all {} details", successful.len());
+
+    fs::create_dir_all("data")?; // 없으면 생성, 있으면 무시
+    let file = File::create("data/pokemons.json")?;
+    let writer = BufWriter::new(file);
+    serde_json::to_writer_pretty(writer, &successful)?;
 
     Ok(())
 }

@@ -108,8 +108,8 @@ IndexedDB 캐싱   터미널 출력
 - [X] PokeAPI 클라이언트 구현 (`fetcher/client.rs`)
     - [X] 포켓몬 목록 엔드포인트 호출 (`?limit=2000`)
     - [X] 각 포켓몬 상세 정보 비동기 병렬 호출 (레이트 리밋: 5req/s)
-- [ ] 데이터 모델 정의 (`model/pokemon.rs`) - 필드: id, name (각 언어), types, abilities, moves, stats 등
-- [ ] JSON 저장: `data/pokemons.json`
+- [X] 데이터 모델 정의 (`model/pokemon.rs`) - 필드: id, name (각 언어), types, abilities, moves, stats 등
+- [X] JSON 저장: `data/pokemons.json`
 - [ ] 역색인 생성기 구현 (`indexer/inverted_index.rs`)
     - [ ] 토크나이저 모듈: 영어(공백/소문자), 한글/일본어(2-gram)
     - [ ] 각 포켓몬의 name, types, abilities, moves에서 토큰 추출

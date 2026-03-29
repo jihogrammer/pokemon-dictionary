@@ -1,5 +1,5 @@
+use crate::model::pokemon::*;
 use anyhow::{Context, Result};
-use futures::stream::{self, StreamExt};
 use log::info;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -12,67 +12,6 @@ use tokio::time;
 pub struct NamedAPIResource {
     pub name: String,
     pub url: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonDetail {
-    pub id: u32,
-    pub name: String,
-    #[serde(default)]
-    pub names: Vec<PokemonName>,
-    pub types: Vec<PokemonType>,
-    pub abilities: Vec<PokemonAbility>,
-    pub moves: Vec<PokemonMove>,
-    pub stats: Vec<PokemonStat>,
-    pub height: i32,
-    pub weight: i32,
-    pub sprites: PokemonSprites,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonName {
-    pub name: String,
-    pub language: NamedAPIResource,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonType {
-    pub slot: i32,
-    #[serde(rename = "type")]
-    pub type_info: NamedAPIResource,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonAbility {
-    pub slot: i32,
-    pub ability: NamedAPIResource,
-    pub is_hidden: bool,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonMove {
-    pub r#move: NamedAPIResource,
-    pub version_group_details: Vec<VersionGroupDetail>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct VersionGroupDetail {
-    pub level_learned_at: i32,
-    pub move_learn_method: NamedAPIResource,
-    pub version_group: NamedAPIResource,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonStat {
-    pub base_stat: i32,
-    pub effort: i32,
-    pub stat: NamedAPIResource,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub struct PokemonSprites {
-    pub front_default: Option<String>,
-    pub back_default: Option<String>,
 }
 
 struct RateLimiter {
@@ -121,32 +60,25 @@ impl PokeApiClient {
         Ok(list.results)
     }
 
-    async fn fetch_pokemon_detail(&self, url: &str) -> Result<PokemonDetail> {
+    pub async fn fetch_pokemon_detail(&self, url: String) -> Result<Pokemon> {
         log::debug!("Requesting: {}", url);
 
         // 속도 제한 적용
         self.rate_limiter.acquire().await;
-        let resp = self.http_client.get(url).send().await?;
+        let resp = self.http_client.get(&url).send().await?;
         log::debug!("Response status: {}", resp.status());
 
-        let detail: PokemonDetail = resp
+        let detail: Pokemon = resp
             .json()
             .await
-            .with_context(|| format!("Failed to parse pokemon detail from {}", url))?;
+            .with_context(|| format!("Failed to parse pokemon detail from {}", url))
+            .map_err(|e| {
+                log::error!("JSON parse error for {}: {}", url, e);
+                e
+            })?;
         log::debug!("Parsed: {} (#{})", detail.name, detail.id);
 
         Ok(detail)
-    }
-
-    pub async fn fetch_many_details(
-        &self,
-        resources: &[NamedAPIResource],
-        concurrency: usize,
-    ) -> Vec<Result<PokemonDetail>> {
-        let fetches = stream::iter(resources)
-            .map(|res| self.fetch_pokemon_detail(&res.url))
-            .buffer_unordered(concurrency);
-        fetches.collect().await
     }
 }
 
