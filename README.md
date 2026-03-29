@@ -103,8 +103,8 @@ IndexedDB 캐싱   터미널 출력
 
 ### Phase 1 (배치 파이프라인) - P0
 
-- [ ] `batch/` 디렉토리에 Rust 바이너리 프로젝트 초기화 (`Cargo.toml`)
-- [ ] 의존성 추가: `reqwest`, `serde`, `serde_json`, `tokio`, `anyhow`
+- [X] `batch/` 디렉토리에 Rust 바이너리 프로젝트 초기화 (`Cargo.toml`)
+- [X] 의존성 추가: `reqwest`, `serde`, `serde_json`, `tokio`, `anyhow`
 - [ ] PokeAPI 클라이언트 구현 (`fetcher/client.rs`)
     - [ ] 포켓몬 목록 엔드포인트 호출 (`?limit=2000`)
     - [ ] 각 포켓몬 상세 정보 비동기 병렬 호출 (레이트 리밋: 5req/s)
