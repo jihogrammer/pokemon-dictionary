@@ -1,0 +1,125 @@
+# ==========================
+#  Rust (batch, search-engine)
+# ==========================
+/target/
+**/target/
+Cargo.lock
+**/Cargo.lock
+*.rs.bk
+*.rlib
+*.prof*
+*.pdb
+*.dSYM/
+*.exp
+*.ilk
+*.pdb
+*.so
+*.dylib
+*.dll
+
+# ==========================
+#  WASM (search-engine/pkg)
+# ==========================
+/search-engine/pkg/
+**/pkg/
+*.wasm
+*.js
+*.d.ts
+*.wasm.bin
+
+# ==========================
+#  Node.js / React (web-ui, cli)
+# ==========================
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.log
+
+# Build outputs (web-ui)
+/web-ui/dist/
+/web-ui/build/
+/web-ui/.vite/
+
+# CLI package (if local install)
+/cli/node_modules/
+/cli/package-lock.json
+/cli/*.log
+
+# ==========================
+#  Generated data (batch output)
+# ==========================
+/data/
+*.json
+!package.json
+!tsconfig.json
+!*.code-workspace
+
+# ==========================
+#  IDE / Editor
+# ==========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.user
+*.userosscache
+*.vs/
+*.vscode/
+
+# ==========================
+#  OS generated files
+# ==========================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+# ==========================
+#  Copilot CLI (if used locally)
+# ==========================
+.copilot/
+.copilot-cli/
+copilot-cli.log
+.github/copilot/
+.claude/
+
+# ==========================
+#  Environment / secrets
+# ==========================
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+
+# ==========================
+#  Misc
+# ==========================
+*.tmp
+*.temp
+*.bak
+*.orig
+*.cache
+.cache/
+.eslintcache
+.parcel-cache/
+.next/
+.nuxt/
+*/**/.terraform/
