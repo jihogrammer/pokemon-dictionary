@@ -1,31 +1,76 @@
 name: Batch Indexing
+
 on:
   push:
     branches: [ main ]
-    paths: [ 'batch/**', 'search-engine/**' ]
+    paths:
+      - 'batch/**'
+      - 'search-engine/**'
+      - '.github/workflows/batch.yml'
   schedule:
-    - cron: '0 0 * * 0'  # 일요일 00:00
+    - cron: '0 0 * * 0'  # 일요일 00:00 UTC
   workflow_dispatch:
+
+# gh-pages 브랜치에 데이터를 푸시하려면 쓰기 권한이 필요하다.
+permissions:
+  contents: write
+
+# 배치가 겹쳐 돌면서 gh-pages를 동시에 밀지 않도록 직렬화한다.
+concurrency:
+  group: batch-indexing
+  cancel-in-progress: false
 
 jobs:
   build-and-run:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RUST_LOG: info
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions-rs/toolchain@v1
-        with: { toolchain: stable, default: true }
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: batch -> target
+
       - name: Run batch
-        run: cd batch && cargo run --release
+        working-directory: batch
+        run: cargo run --release
+
+      - name: Verify dataset
+        working-directory: batch
+        run: |
+          ls -lh data
+          test -s data/pokemons.json
+
+      # 전체 포켓몬(1351마리) 상세를 그대로 담으면 pokemons.json 이 수백 MB라
+      # GitHub 의 파일당 100MB 푸시 제한에 걸리고 아티팩트 용량도 과도하다.
+      # JSON 은 키/URL 반복이 많아 gzip 으로 약 50배 줄어들므로(수백 MB -> 수 MB)
+      # 배포·아티팩트는 압축본으로 다룬다.
+      - name: Compress dataset
+        working-directory: batch
+        run: |
+          gzip -9 -f data/pokemons.json
+          ls -lh data
+
       - name: Upload data artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: pokemon-data
-          path: data/
-      - name: Deploy to gh-pages (data only)
-        uses: peaceiris/actions-gh-pages@v3
+          path: batch/data/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Deploy data to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./data
+          publish_dir: ./batch/data
           destination_dir: data
           keep_files: true
