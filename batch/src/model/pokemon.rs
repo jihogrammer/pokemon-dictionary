@@ -75,7 +75,9 @@ pub struct PokemonSprites {
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct OtherSprites {
-    #[serde(default)]
+    // PokeAPI 응답의 키는 하이픈 표기인 "official-artwork" 이다.
+    // rename 이 없으면 snake_case 필드명과 매칭되지 않아 항상 None 으로 버려진다.
+    #[serde(default, rename = "official-artwork")]
     pub official_artwork: Option<OfficialArtwork>,
 }
 
@@ -90,4 +92,90 @@ pub struct OfficialArtwork {
 pub struct NamedAPIResource {
     pub name: String,
     pub url: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // https://pokeapi.co/api/v2/pokemon/25 응답의 sprites 를 그대로 축약한 것.
+    // 실제 응답은 sprites.other 아래에 "official-artwork" 라는 하이픈 키로 들어온다.
+    const POKEMON_SPRITES_JSON: &str = r#"{
+        "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png",
+        "other": {
+            "official-artwork": {
+                "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+                "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png"
+            }
+        }
+    }"#;
+
+    #[test]
+    fn deserializes_official_artwork_from_hyphenated_key() {
+        let sprites: PokemonSprites = serde_json::from_str(POKEMON_SPRITES_JSON).unwrap();
+        let artwork = sprites
+            .other
+            .as_ref()
+            .and_then(|other| other.official_artwork.as_ref())
+            .expect("sprites.other.official-artwork 를 역직렬화하지 못했다");
+
+        assert_eq!(
+            artwork.front_default.as_deref(),
+            Some("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png")
+        );
+        assert_eq!(
+            artwork.front_shiny.as_deref(),
+            Some("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png")
+        );
+    }
+
+    #[test]
+    fn serializes_official_artwork_back_to_hyphenated_key() {
+        let sprites: PokemonSprites = serde_json::from_str(POKEMON_SPRITES_JSON).unwrap();
+        let value = serde_json::to_value(&sprites).unwrap();
+
+        assert!(
+            value["other"]["official-artwork"]["front_default"].is_string(),
+            "pokemons.json 도 PokeAPI 와 같은 official-artwork 키로 나가야 한다: {value}"
+        );
+        assert!(value["other"].get("official_artwork").is_none());
+    }
+
+    #[test]
+    fn pokemon_deserializes_with_official_artwork() {
+        // PokeAPI /pokemon/{id} 응답 중 이 모델이 쓰는 부분만 남긴 축약본.
+        let json = r#"{
+            "id": 25,
+            "name": "pikachu",
+            "height": 4,
+            "weight": 60,
+            "types": [{ "slot": 1, "type": { "name": "electric", "url": "https://pokeapi.co/api/v2/type/13/" } }],
+            "sprites": {
+                "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png",
+                "other": {
+                    "official-artwork": {
+                        "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+                        "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png"
+                    }
+                }
+            }
+        }"#;
+
+        let pokemon: Pokemon = serde_json::from_str(json).unwrap();
+        let artwork = pokemon
+            .sprites
+            .other
+            .as_ref()
+            .and_then(|other| other.official_artwork.as_ref())
+            .expect("Pokemon 전체 역직렬화 후 official-artwork 가 비어 있다");
+
+        assert_eq!(pokemon.id, 25);
+        assert!(artwork.front_default.is_some());
+    }
+
+    #[test]
+    fn missing_other_sprites_still_deserializes() {
+        let sprites: PokemonSprites = serde_json::from_str(r#"{ "front_default": null }"#).unwrap();
+        assert!(sprites.other.is_none());
+    }
 }
