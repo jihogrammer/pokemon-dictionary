@@ -123,3 +123,25 @@ copilot-cli.log
 .next/
 .nuxt/
 */**/.terraform/
+
+# ==========================
+#  Web UI (ui/web) 예외
+#  위의 *.js / *.json / package-lock.json 전역 무시 규칙보다 뒤에 와야 한다.
+# ==========================
+!/ui/web/package.json
+!/ui/web/package-lock.json
+!/ui/web/playwright.config.js
+!/ui/web/vite.config.js
+!/ui/web/index.html
+!/ui/web/README.md
+!/ui/web/src/**
+!/ui/web/tests/**
+!/ui/web/scripts/**
+
+# Web UI 빌드/테스트 산출물
+/ui/web/dist/
+/ui/web/.cache/
+/ui/web/test-results/
+/ui/web/playwright-report/
+/ui/web/blob-report/
+/ui/web/.vite/
