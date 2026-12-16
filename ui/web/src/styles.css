@@ -890,6 +890,24 @@ textarea:focus {
   color: var(--warn);
 }
 
+.tag.special-tag {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.form-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 폼 칩의 작은 공식 일러스트 (피카츄 모자 폼 등) */
+.form-chip img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
 .owned-moves,
 .owned-meta,
 .owned-memo {

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 // 최상위 포켓몬 구조체
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct Pokemon {
     pub id: u32,
     pub name: String,
@@ -23,6 +23,52 @@ pub struct Pokemon {
     pub sprites: PokemonSprites,
     #[serde(default)]
     pub species: Option<NamedAPIResource>,
+    // 폼 정책(shared/form_curation.json)을 적용한 결과.
+    // 기본 종으로 합쳐진 폼의 선택지, 특수 특성, 한국어 폼 표기를 담는다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curation: Option<PokemonCuration>,
+}
+
+/// 한 엔트리에 대한 폼 정책 적용 결과.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PokemonCuration {
+    /// 화면에 보여줄 한국어 이름(폼 표기 포함). 비어 있으면 ui/web 이 이름 데이터를 쓴다.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub display_name: String,
+    /// 거다이맥스 가능 종인지. 거다이맥스 엔트리는 도감에서 빠지고 종의 속성으로 남는다.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub can_gmax: bool,
+    /// 기본 종으로 합쳐진 폼 선택지(모자 피카츄·마기아나 500년 전의 색·아빠 자루도 등).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forms: Vec<CurationForm>,
+    /// 기본 종으로 합쳐진 특수 특성(유대변화·마이페이스).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub abilities: Vec<String>,
+}
+
+impl PokemonCuration {
+    pub fn is_empty(&self) -> bool {
+        self.display_name.is_empty()
+            && !self.can_gmax
+            && self.forms.is_empty()
+            && self.abilities.is_empty()
+    }
+}
+
+/// 기본 종으로 합쳐진 폼 하나.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CurationForm {
+    pub id: String,
+    pub label: String,
+    pub slug: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artwork: Option<String>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 // 타입 정보

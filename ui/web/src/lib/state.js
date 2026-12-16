@@ -1,3 +1,5 @@
+import { migrateOwnedEntry, migrateSpeciesId } from './forms.js';
+
 export const STATE_VERSION = 1;
 
 export const STORAGE_KEYS = {
@@ -192,6 +194,9 @@ export function normalizeOwnedEntry(raw) {
     alpha: toBool(entry.alpha),
     gmax: toBool(entry.gmax),
     shiny: toBool(entry.shiny),
+    // 기본 종으로 합친 폼(모자 피카츄·마기아나 등)과 특수 특성(유대변화·마이페이스 등) 표시.
+    form: String(entry.form ?? '').slice(0, 40),
+    ability: String(entry.ability ?? '').slice(0, 40),
     moves: normalizeMoves(entry.moves),
     memo: String(entry.memo ?? '').slice(0, 500),
     updatedAt: typeof entry.updatedAt === 'string' && entry.updatedAt ? entry.updatedAt : new Date().toISOString(),
@@ -224,7 +229,7 @@ export function normalizeState(raw) {
   const seenUids = new Set();
   const owned = [];
   for (const item of ownedRaw) {
-    const entry = normalizeOwnedEntry(item);
+    const entry = normalizeOwnedEntry(migrateOwnedEntry(item));
     if (!entry.speciesId) continue;
     if (seenUids.has(entry.uid)) entry.uid = newUid();
     seenUids.add(entry.uid);
@@ -238,8 +243,8 @@ export function normalizeState(raw) {
     version: STATE_VERSION,
     updatedAt,
     owned,
-    favorites: normalizeIdList(raw.favorites),
-    caught: normalizeIdList(raw.caught),
+    favorites: normalizeIdList(raw.favorites).map(migrateSpeciesId).filter((id, i, arr) => arr.indexOf(id) === i).sort((a, b) => a - b),
+    caught: normalizeIdList(raw.caught).map(migrateSpeciesId).filter((id, i, arr) => arr.indexOf(id) === i).sort((a, b) => a - b),
   };
 }
 
@@ -279,6 +284,8 @@ function canonicalOwned(entry) {
     entry.alpha ? '1' : '0',
     entry.gmax ? '1' : '0',
     entry.shiny ? '1' : '0',
+    entry.form ?? '',
+    entry.ability ?? '',
     ...normalizeMoves(entry.moves),
     entry.memo,
   ].join('\u0001');

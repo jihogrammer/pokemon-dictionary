@@ -1,69 +1,113 @@
 // Pokémon HOME 에 보관할 수 있는 '영구 폼'만 도감 목록에 남기는 정책.
 //
 // PokeAPI(/pokemon)는 게임 데이터의 폼을 모두 별도 엔트리로 내려준다.
-// 그중에는 HOME 에 넣을 수 없는 폼(메가진화·원시회귀·거다이맥스·토템·ORAS 코스프레 등)과
-// 같은 개체를 두 번 세게 되는 상태 폼(미니어의 코어 상태 등)이 섞여 있다.
-// 이 모듈은 그런 엔트리를 도감에서 걸러내고, 거다이맥스가 가능한 '종'을 플래그로 표시한다.
+// 그중에는 HOME 에 넣을 수 없는 폼(메가진화·원시회귀·거다이맥스·토템·ORAS 코스프레 등),
+// 같은 개체를 두 번 세게 되는 상태 폼(메테노 코어 등), 라이드 연출(코라이돈·미라이돈)이 섞여 있다.
 //
-// 판정 근거
-//  - 메가진화·원시회귀·무한맥스·거다이맥스: 배틀/폼 전용. HOME 보관 불가(거다이맥스는 종의 속성).
-//  - 토템 폼: Z-A·SM 의 토템 크기 개체 전용 폼. HOME 이전 대상이 아니다.
-//  - ORAS 코스프레 피카츄, 레츠고 파트너 피카츄/이브이: HOME 이전 불가.
-//  - 배틀 중에만 바뀌는 폼(칼날폼·제노폼·스쿨폼·눈사태 등): HOME 은 원래 폼으로 보관한다.
-//  - 미니어 코어 색: 같은 개체의 전투 상태 표시일 뿐이라 메테노(유성의 모습) 쪽만 남긴다.
+// 이 정책의 단일 규칙은 저장소 루트의 shared/form_curation.json 이다.
+// Rust batch(데이터 수집)도 같은 파일을 읽어 필터·병합·한국어 폼명을 적용하므로,
+// 이미 정리된 데이터와 아직 정리되지 않은 데이터 모두 이 모듈을 거치면 같은 결과가 된다.
+//
+//   exclude   : 도감에서 빼는 폼 (slugs / suffixes / contains)
+//   merge     : 기본 종으로 합치는 폼과 그 표시 방법 (form = 폼 선택, ability = 특수 특성)
+//   formNames : 남은 폼의 한국어 표기
+//   baseNames : 성별·색·품종 차이를 이름에 드러내야 하는 기본 종의 한국어 표기
 
-const RULES = [
-  { reason: 'mega', label: '메가진화', test: /-mega(-|$)/ },
-  { reason: 'primal', label: '원시회귀', test: /-primal$/ },
-  { reason: 'gmax', label: '거다이맥스', test: /-gmax$/ },
-  { reason: 'eternamax', label: '무한맥스', test: /-eternamax$/ },
-  { reason: 'totem', label: '토템 폼', test: /-totem(-|$)/ },
-  {
-    reason: 'cosplay',
-    label: 'ORAS 코스프레',
-    test: /^pikachu-(cosplay|rock-star|belle|pop-star|phd|libre)$/,
-  },
-  { reason: 'partner', label: '레츠고 파트너', test: /^(pikachu-starter|eevee-starter)$/ },
-  {
-    reason: 'battle-only',
-    label: '배틀 전용 폼',
-    test: /^(aegislash-blade|castform-(sunny|rainy|snowy)|darmanitan(-galar)?-zen|cramorant-(gulping|gorging)|eiscue-noice|meloetta-pirouette|mimikyu-busted|morpeko-hangry|necrozma-ultra|palafin-hero|terapagos-(terastal|stellar)|wishiwashi-school|zacian-crowned|zamazenta-crowned|zygarde-complete|greninja-ash)$/,
-  },
-  {
-    reason: 'duplicate-state',
-    label: '중복 상태 폼',
-    test: /^minior-(red|orange|yellow|green|blue|indigo|violet)$/,
-  },
-];
+import CURATION from '../../../../shared/form_curation.json';
 
-export const FORM_REASON_LABELS = RULES.reduce((acc, rule) => {
+export const FORM_CURATION = CURATION;
+
+const EXCLUDE_RULES = (CURATION.exclude || []).map((rule) => ({
+  reason: rule.id,
+  label: rule.label,
+  test(slug) {
+    if (Array.isArray(rule.slugs) && rule.slugs.includes(slug)) return true;
+    if (Array.isArray(rule.suffixes) && rule.suffixes.some((suffix) => suffix && slug.endsWith(suffix))) return true;
+    if (Array.isArray(rule.contains) && rule.contains.some((part) => part && slug.includes(part))) return true;
+    return false;
+  },
+}));
+
+export const MERGE_RULES = Array.isArray(CURATION.merge) ? CURATION.merge : [];
+const MERGE_BY_SLUG = new Map(MERGE_RULES.map((rule) => [rule.slug, rule]));
+const MERGE_BY_ID = new Map(
+  MERGE_RULES.filter((rule) => Number(rule.id) > 0).map((rule) => [Number(rule.id), rule]),
+);
+
+const FORM_NAMES = CURATION.formNames || {};
+const BASE_NAMES = CURATION.baseNames || {};
+
+export const FORM_REASON_LABELS = EXCLUDE_RULES.reduce((acc, rule) => {
   acc[rule.reason] = rule.label;
   return acc;
 }, {});
 
-/**
- * 폼 slug 하나를 판정한다.
- * @returns {{ storable: boolean, reason: string|null, label: string|null }}
- */
+/** 폼 slug 하나를 판정한다. @returns {{ storable: boolean, reason: string|null, label: string|null }} */
 export function classifyForm(slug) {
   const name = String(slug || '').toLowerCase();
-  for (const rule of RULES) {
-    if (rule.test.test(name)) {
-      return { storable: false, reason: rule.reason, label: rule.label };
-    }
+  for (const rule of EXCLUDE_RULES) {
+    if (rule.test(name)) return { storable: false, reason: rule.reason, label: rule.label };
   }
   return { storable: true, reason: null, label: null };
 }
 
+/** 규칙 파일에 적힌 한국어 폼명(또는 기본 종 표기). 없으면 빈 문자열. */
+export function koreanFormName(slug) {
+  return FORM_NAMES[slug] || BASE_NAMES[slug] || '';
+}
+
+/** 이 slug 가 기본 종으로 합쳐지는 폼이면 그 규칙을 돌려준다. */
+export function mergeRuleOf(slug) {
+  return MERGE_BY_SLUG.get(String(slug || '')) || null;
+}
+
+/** 예전 데이터(합쳐지기 전 id)를 기본 종 id 로 옮긴다. */
+export function migrateSpeciesId(id) {
+  const rule = MERGE_BY_ID.get(Number(id));
+  return rule ? Number(rule.intoId) : Number(id);
+}
+
+/** 보유 개체 하나를 병합 규칙에 맞춰 기본 종 + 폼/특수 특성으로 옮긴다. */
+export function migrateOwnedEntry(entry) {
+  if (!entry || typeof entry !== 'object') return entry;
+  const rule = MERGE_BY_ID.get(Number(entry.speciesId));
+  if (!rule) return entry;
+  const next = { ...entry, speciesId: Number(rule.intoId) };
+  if (rule.kind === 'form' && !next.form) next.form = rule.formId || '';
+  if (rule.kind === 'ability' && !next.ability) next.ability = rule.ability || '';
+  return next;
+}
+
+function artworkOf(pokemon) {
+  const art = pokemon?.sprites?.other?.['official-artwork'];
+  return art?.front_default || art?.front_shiny || pokemon?.sprites?.front_default || '';
+}
+
+function emptyCuration() {
+  return { displayName: '', canGmax: false, forms: [], abilities: [] };
+}
+
+function normalizeCuration(raw) {
+  const base = emptyCuration();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
+    canGmax: Boolean(raw.canGmax),
+    forms: Array.isArray(raw.forms) ? raw.forms.filter((form) => form && form.id) : [],
+    abilities: Array.isArray(raw.abilities) ? raw.abilities.filter(Boolean) : [],
+  };
+}
+
 /**
  * 원본 데이터(배열)에서 HOME 보관 가능 엔트리만 남기고,
- * 거다이맥스 가능 종 집합과 제외 통계를 함께 돌려준다.
- * @param {Array} data PokeAPI /pokemon 응답 배열
+ * 기본 종으로 합칠 폼을 합친 뒤 한국어 폼명과 폼 선택지를 붙여 돌려준다.
+ * @param {Array} data PokeAPI /pokemon 응답 배열 (batch 가 이미 정리한 데이터도 가능)
  */
 export function applyHomeFormPolicy(data) {
   const list = Array.isArray(data) ? data : [];
-  const entries = [];
   const excluded = [];
+  const mergedSources = new Map();
+  const kept = [];
   const gmaxSpecies = new Set();
   const baseSlugs = list
     .filter((p) => Number(p?.id) < 10000)
@@ -77,14 +121,67 @@ export function applyHomeFormPolicy(data) {
     if (verdict.reason === 'gmax') {
       const species = String(pokemon?.species?.name || '');
       if (species) gmaxSpecies.add(species);
-      // 종 이름이 없을 때를 대비해 slug 앞부분이 기본 종과 일치하는지도 본다.
       if (!species) {
         const base = baseSlugs.find((candidate) => slug.startsWith(`${candidate}-`));
         if (base) gmaxSpecies.add(base);
       }
     }
-    if (verdict.storable) entries.push(pokemon);
-    else excluded.push({ name: slug, id: Number(pokemon?.id) || 0, reason: verdict.reason, label: verdict.label });
+    const mergeRule = MERGE_BY_SLUG.get(slug);
+    if (mergeRule) {
+      mergedSources.set(slug, pokemon);
+      continue;
+    }
+    if (!verdict.storable) {
+      excluded.push({
+        name: slug,
+        id: Number(pokemon?.id) || 0,
+        reason: verdict.reason,
+        label: verdict.label,
+      });
+      continue;
+    }
+    kept.push(pokemon);
+  }
+
+  const bySlug = new Map();
+  const entries = kept.map((pokemon) => {
+    const slug = String(pokemon?.name || '');
+    const speciesSlug = String(pokemon?.species?.name || slug);
+    const curation = normalizeCuration(pokemon?.curation);
+    const entry = {
+      ...pokemon,
+      curation: {
+        ...curation,
+        displayName: curation.displayName || koreanFormName(slug),
+        canGmax: curation.canGmax || gmaxSpecies.has(speciesSlug),
+      },
+    };
+    bySlug.set(slug, entry);
+    return entry;
+  });
+
+  let merged = 0;
+  for (const rule of MERGE_RULES) {
+    const source = mergedSources.get(rule.slug);
+    if (!source) continue;
+    const base = bySlug.get(rule.into);
+    if (!base) continue;
+    merged += 1;
+    if (rule.kind === 'ability') {
+      if (rule.ability && !base.curation.abilities.includes(rule.ability)) {
+        base.curation.abilities.push(rule.ability);
+      }
+    } else {
+      const formId = rule.formId || rule.slug;
+      if (!base.curation.forms.some((form) => form.id === formId)) {
+        base.curation.forms.push({
+          id: formId,
+          label: rule.label || formId,
+          slug: rule.slug,
+          artwork: artworkOf(source),
+        });
+      }
+    }
   }
 
   const byReason = excluded.reduce((acc, item) => {
@@ -96,6 +193,8 @@ export function applyHomeFormPolicy(data) {
     entries,
     excluded,
     byReason,
+    merged,
+    mergedSlugs: [...mergedSources.keys()],
     gmaxSpecies,
     rawCount: list.length,
     total: entries.length,
