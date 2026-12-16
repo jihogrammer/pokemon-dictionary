@@ -103,6 +103,11 @@ test('⑤ batch 가 정리해 둔 데이터(curation 메타)도 화면에서 같
     '플라엣테 (영원의 꽃)',
   );
 
+  // batch 가 넣은 폼 이름도 검색에 걸린다
+  await page.getByTestId('search-input').fill('오리지널캡');
+  await expect(page.getByTestId('result-count')).toContainText('검색 결과 1마리');
+  await page.getByTestId('search-input').fill('');
+
   // batch 가 넣은 폼 선택지로도 모자 폼이 보인다
   await page.locator('[data-testid="pokemon-card"][data-id="25"] .card-hit').click();
   await expect(page.getByTestId('detail-form-section').getByRole('button')).toHaveCount(9);
