@@ -1,0 +1,19 @@
+{
+  "name": "pokemon-dictionary-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pokémon Dictionary 정적 웹 UI — 검색, 보유 포켓몬 관리, GitHub 비공개 Gist 동기화",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "build:names": "node scripts/build-names.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "vite": "^6.4.6"
+  }
+}

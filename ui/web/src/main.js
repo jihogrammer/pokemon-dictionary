@@ -1,0 +1,1566 @@
+import './styles.css';
+import { loadPokemonData } from './lib/data.js';
+import {
+  typeNames,
+  abilityNames,
+  moveNames,
+  statName,
+  TYPE_ORDER,
+  getPokemonNames,
+} from './lib/names.js';
+import {
+  STORAGE_KEYS,
+  LOCATION_PRESETS,
+  GENDERS,
+  NATURES,
+  EV_KEYS,
+  EV_LABELS,
+  storageGet,
+  storageSet,
+  storageRemove,
+  newUid,
+  normalizeState,
+  loadLocalState,
+  saveLocalState,
+  normalizeOwnedEntry,
+  serializeBackup,
+  parseBackup,
+} from './lib/state.js';
+import { SyncManager } from './lib/sync.js';
+
+const PAGE_SIZE = 48;
+
+const app = {
+  data: [],
+  index: [],
+  byId: new Map(),
+  dataStatus: 'loading',
+  dataSource: 'loading',
+  dataVersion: '',
+  dataError: '',
+  loadedCount: PAGE_SIZE,
+  query: '',
+  typeFilter: '',
+  sort: 'id-asc',
+  favOnly: false,
+  caughtOnly: false,
+  tab: 'dex',
+  state: loadLocalState(),
+  theme: 'light',
+  modal: null,
+  toastTimer: null,
+};
+
+/** @type {SyncManager | null} */
+let sync = null;
+
+// ---------------------------------------------------------------------------
+// 유틸
+// ---------------------------------------------------------------------------
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function padId(id) {
+  return `#${String(id).padStart(4, '0')}`;
+}
+
+function fmtDateTime(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '알 수 없음';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}.${p(date.getMonth() + 1)}.${p(date.getDate())} ${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
+}
+
+function fmtTime(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('ko-KR', { hour12: false });
+}
+
+function artworkOf(pokemon) {
+  const art = pokemon?.sprites?.other?.['official-artwork'];
+  return art?.front_default || art?.front_shiny || pokemon?.sprites?.front_default || '';
+}
+
+function frontSpriteOf(pokemon) {
+  return pokemon?.sprites?.front_default || pokemon?.sprites?.other?.['official-artwork']?.front_default || '';
+}
+
+function typeSlugsOf(pokemon) {
+  return [...(pokemon?.types || [])]
+    .sort((a, b) => (a?.slot || 0) - (b?.slot || 0))
+    .map((item) => item?.type?.name)
+    .filter(Boolean);
+}
+
+function statsTotalOf(pokemon) {
+  return (pokemon?.stats || []).reduce((sum, s) => sum + (Number(s?.base_stat) || 0), 0);
+}
+
+function typeBadgeHtml(slug) {
+  const safe = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy', 'unknown', 'stellar'].includes(slug)
+    ? slug
+    : 'unknown';
+  return `<span class="type-badge type-${safe}" data-type="${esc(slug)}">${esc(typeNames(slug).ko)}</span>`;
+}
+
+function genderLabel(value) {
+  return GENDERS.find((g) => g.value === value)?.label || '';
+}
+
+// ---------------------------------------------------------------------------
+// 데이터 인덱스 & 검색
+// ---------------------------------------------------------------------------
+const moveTokenCache = new Map();
+const abilityTokenCache = new Map();
+
+function moveTokens(slug) {
+  let token = moveTokenCache.get(slug);
+  if (!token) {
+    const n = moveNames(slug);
+    token = `${slug} ${n.ko} ${n.en} ${n.ja}`;
+    moveTokenCache.set(slug, token);
+  }
+  return token;
+}
+
+function abilityTokens(slug) {
+  let token = abilityTokenCache.get(slug);
+  if (!token) {
+    const n = abilityNames(slug);
+    token = `${slug} ${n.ko} ${n.en} ${n.ja}`;
+    abilityTokenCache.set(slug, token);
+  }
+  return token;
+}
+
+function buildIndex(data) {
+  moveTokenCache.clear();
+  abilityTokenCache.clear();
+  return data.map((p) => {
+    const id = Number(p.id);
+    const slug = p.name || '';
+    const names = getPokemonNames(id, slug);
+    const typeSlugs = typeSlugsOf(p);
+    const abilities = (p.abilities || []).map((a) => a?.ability?.name).filter(Boolean);
+    const moves = (p.moves || []).map((m) => m?.move?.name).filter(Boolean);
+    const typeTokens = typeSlugs.map((t) => {
+      const n = typeNames(t);
+      return `${t} ${n.ko} ${n.en} ${n.ja}`;
+    });
+    const haystack = [
+      String(id),
+      String(id).padStart(4, '0'),
+      slug,
+      names.ko,
+      names.en,
+      names.ja,
+      ...typeTokens,
+      ...abilities.map(abilityTokens),
+      ...moves.map(moveTokens),
+    ]
+      .join(' ')
+      .toLowerCase();
+    const statsTotal = statsTotalOf(p);
+    const statMap = {};
+    for (const s of p.stats || []) {
+      if (s?.stat?.name) statMap[s.stat.name] = Number(s.base_stat) || 0;
+    }
+    return {
+      raw: p,
+      id,
+      idPadded: padId(id),
+      slug,
+      names,
+      typeSlugs,
+      abilities,
+      moves,
+      statMap,
+      statsTotal,
+      haystack,
+    };
+  });
+}
+
+function getFilteredEntries() {
+  const fav = new Set(app.state.favorites);
+  const caught = new Set(app.state.caught);
+  const tokens = app.query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => {
+      const digits = token.replace(/^#/, '');
+      const isNumber = /^\d+$/.test(digits);
+      return { raw: token, num: isNumber ? Number(digits) : null };
+    });
+
+  const filtered = app.index.filter((entry) => {
+    if (app.typeFilter && !entry.typeSlugs.includes(app.typeFilter)) return false;
+    if (app.favOnly && !fav.has(entry.id)) return false;
+    if (app.caughtOnly && !caught.has(entry.id)) return false;
+    for (const token of tokens) {
+      if (token.num !== null) {
+        if (entry.id !== token.num) return false;
+      } else if (!entry.haystack.includes(token.raw)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const sorted = [...filtered];
+  if (app.sort === 'id-desc') sorted.sort((a, b) => b.id - a.id);
+  else if (app.sort === 'name-ko') sorted.sort((a, b) => a.names.ko.localeCompare(b.names.ko, 'ko') || a.id - b.id);
+  else if (app.sort === 'stats-desc') sorted.sort((a, b) => b.statsTotal - a.statsTotal || a.id - b.id);
+  else sorted.sort((a, b) => a.id - b.id);
+  return sorted;
+}
+
+// ---------------------------------------------------------------------------
+// 테마
+// ---------------------------------------------------------------------------
+function loadTheme() {
+  const saved = storageGet(STORAGE_KEYS.theme);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme, persist = true) {
+  app.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  const btn = document.getElementById('theme-toggle');
+  if (btn) {
+    const dark = theme === 'dark';
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.setAttribute('aria-label', dark ? '라이트 모드로 전환' : '다크 모드로 전환');
+    btn.title = dark ? '라이트 모드' : '다크 모드';
+  }
+  if (persist) storageSet(STORAGE_KEYS.theme, theme);
+}
+
+// ---------------------------------------------------------------------------
+// 셸 렌더링
+// ---------------------------------------------------------------------------
+function renderShell() {
+  document.getElementById('app').innerHTML = `
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-ball" aria-hidden="true"></span>
+          <div>
+            <h1>포켓몬 도감</h1>
+            <p class="brand-sub">검색 · 보유 관리 · GitHub Gist 동기화</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="sync-box">
+            <span class="badge" id="sync-badge" data-testid="sync-status" data-status="disconnected" role="status">미연결</span>
+            <span class="sync-detail" id="sync-detail" data-testid="sync-detail"></span>
+          </div>
+          <button type="button" class="btn btn-primary" id="sync-now" data-action="sync-now" data-testid="sync-now">지금 동기화</button>
+          <button type="button" class="btn" data-action="open-settings" data-testid="open-settings" aria-label="설정 열기">⚙ 설정</button>
+          <button type="button" class="btn icon-btn" id="theme-toggle" data-action="toggle-theme" data-testid="theme-toggle" aria-label="다크 모드로 전환">🌙</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="화면 전환">
+      <button type="button" class="tab active" role="tab" data-action="switch-tab" data-tab="dex" data-testid="tab-dex" aria-selected="true">도감</button>
+      <button type="button" class="tab" role="tab" data-action="switch-tab" data-tab="owned" data-testid="tab-owned" aria-selected="false">내 포켓몬 <span id="owned-count" class="pill" data-testid="owned-count">0</span></button>
+    </nav>
+
+    <main id="main">
+      <section id="dex-view" aria-label="도감 검색">
+        <div class="toolbar card-surface">
+          <div class="search-row">
+            <label class="search-box">
+              <span aria-hidden="true">🔍</span>
+              <input id="search-input" data-testid="search-input" type="search" placeholder="이름(한/영/일), 번호, 타입, 특성, 기술 검색" autocomplete="off" enterkeyhint="search" aria-label="포켓몬 검색" />
+              <button type="button" class="clear-btn" data-action="clear-search" data-testid="clear-search" aria-label="검색어 지우기" hidden>✕</button>
+            </label>
+            <select id="sort-select" data-testid="sort-select" aria-label="정렬">
+              <option value="id-asc">도감번호 ↑</option>
+              <option value="id-desc">도감번호 ↓</option>
+              <option value="name-ko">이름 가나다순</option>
+              <option value="stats-desc">종족값 합계 높은순</option>
+            </select>
+          </div>
+          <div class="type-chips" id="type-chips" role="group" aria-label="타입 필터"></div>
+          <div class="filter-row">
+            <label class="check-chip"><input type="checkbox" id="fav-only" data-testid="fav-only" /> ★ 즐겨찾기만</label>
+            <label class="check-chip"><input type="checkbox" id="caught-only" data-testid="caught-only" /> ✓ 수집 체크만</label>
+            <span class="data-source" id="data-source" data-testid="data-source" data-source="loading">데이터 불러오는 중…</span>
+          </div>
+        </div>
+        <div class="results-head">
+          <span id="result-count" data-testid="result-count" aria-live="polite">…</span>
+          <span id="collection-summary" class="muted" data-testid="collection-summary"></span>
+        </div>
+        <div id="grid" class="grid" data-testid="pokemon-grid"></div>
+        <div id="grid-empty" class="empty-state" data-testid="grid-empty" hidden></div>
+        <div class="load-more-wrap">
+          <button type="button" class="btn" id="load-more" data-action="load-more" data-testid="load-more" hidden>더 보기</button>
+        </div>
+      </section>
+
+      <section id="owned-view" aria-label="내 보유 포켓몬" hidden>
+        <div class="owned-head card-surface">
+          <div>
+            <h2>내 보유 포켓몬</h2>
+            <p class="muted" id="owned-summary" data-testid="owned-summary"></p>
+          </div>
+          <button type="button" class="btn btn-primary" data-action="switch-tab" data-tab="dex" data-testid="owned-add-from-dex">＋ 도감에서 추가</button>
+        </div>
+        <div id="owned-list" class="owned-list" data-testid="owned-list"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      데이터: PokeAPI · 이름: PokeAPI 다국어 데이터 · 동기화: GitHub 비공개 Gist(<code>pokemon-dictionary-state.json</code>) · 토큰은 이 브라우저에만 저장
+    </footer>
+
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toast-root" role="status" aria-live="polite" data-testid="toast-root"></div>
+  `;
+}
+
+function renderTypeChips() {
+  const el = document.getElementById('type-chips');
+  if (!el) return;
+  const allActive = app.typeFilter === '';
+  el.innerHTML =
+    `<button type="button" class="type-chip ${allActive ? 'active' : ''}" data-action="filter-type" data-type="" data-testid="type-all" aria-pressed="${allActive}">전체</button>` +
+    TYPE_ORDER.map((slug) => {
+      const active = app.typeFilter === slug;
+      return `<button type="button" class="type-chip ${active ? 'active' : ''}" data-action="filter-type" data-type="${slug}" data-testid="type-${slug}" aria-pressed="${active}">${esc(typeNames(slug).ko)}</button>`;
+    }).join('');
+}
+
+function renderTabs() {
+  const dexTab = document.getElementById('tab-dex');
+  const ownedTab = document.getElementById('tab-owned');
+  const dexView = document.getElementById('dex-view');
+  const ownedView = document.getElementById('owned-view');
+  const isDex = app.tab === 'dex';
+  if (dexTab) {
+    dexTab.classList.toggle('active', isDex);
+    dexTab.setAttribute('aria-selected', String(isDex));
+  }
+  if (ownedTab) {
+    ownedTab.classList.toggle('active', !isDex);
+    ownedTab.setAttribute('aria-selected', String(!isDex));
+  }
+  if (dexView) dexView.hidden = !isDex;
+  if (ownedView) ownedView.hidden = isDex;
+  const count = document.getElementById('owned-count');
+  if (count) count.textContent = String(app.state.owned.length);
+}
+
+function renderDataStatus() {
+  const el = document.getElementById('data-source');
+  if (!el) return;
+  el.dataset.source = app.dataSource;
+  if (app.dataStatus === 'loading') {
+    el.textContent = '데이터 불러오는 중…';
+  } else if (app.dataStatus === 'error') {
+    el.textContent = `데이터 오류: ${app.dataError}`;
+  } else {
+    const label =
+      app.dataSource === 'network'
+        ? '네트워크'
+        : app.dataSource === 'cache'
+          ? '캐시(IndexedDB)'
+          : app.dataSource === 'cached-offline'
+            ? '오프라인 캐시'
+            : app.dataSource;
+    const versionText = app.dataVersion ? ` · 버전 ${String(app.dataVersion).replace(/"/g, '').slice(0, 22)}` : '';
+    el.textContent = `데이터: ${label} · ${app.data.length.toLocaleString()}마리${versionText}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 동기화 상태 표시
+// ---------------------------------------------------------------------------
+function renderSync() {
+  const badge = document.getElementById('sync-badge');
+  const detail = document.getElementById('sync-detail');
+  if (!badge || !sync) return;
+  const st = sync.getStatus();
+  const labels = {
+    disconnected: '미연결',
+    synced: '동기화됨',
+    syncing: '동기화 중…',
+    error: '오프라인·오류',
+  };
+  const label = labels[st.state] || labels.disconnected;
+  badge.textContent = label;
+  badge.dataset.status = st.state;
+  badge.dataset.detail = st.detail || '';
+  badge.title = st.error || st.detail || label;
+
+  let detailText = '';
+  if (st.state === 'syncing' && st.detail) detailText = st.detail;
+  else if (st.state === 'synced' && st.at) detailText = `마지막 동기화 ${fmtTime(st.at)}`;
+  else if (st.state === 'error') detailText = st.error || '동기화 오류';
+  else if (st.state === 'disconnected') detailText = '';
+  if (detail) {
+    detail.textContent = detailText;
+    detail.title = detailText;
+  }
+  updateGistInfo();
+}
+
+function showToast(message, kind = 'info') {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const cls = kind === 'error' ? 'error' : kind === 'success' ? 'success' : '';
+  root.innerHTML = `<div class="toast ${cls}" data-testid="toast">${esc(message)}</div>`;
+  root.classList.add('show');
+  clearTimeout(app.toastTimer);
+  app.toastTimer = setTimeout(() => {
+    root.classList.remove('show');
+  }, 4200);
+}
+
+// ---------------------------------------------------------------------------
+// 데이터 적용
+// ---------------------------------------------------------------------------
+function applyDataset(data, source, version) {
+  app.data = data;
+  app.dataStatus = 'ready';
+  app.dataSource = source;
+  app.dataVersion = version || '';
+  app.dataError = '';
+  app.index = buildIndex(data);
+  app.byId = new Map(app.index.map((entry) => [entry.id, entry]));
+  if (app.loadedCount > data.length) app.loadedCount = PAGE_SIZE;
+  renderDataStatus();
+  if (app.tab === 'dex') renderGrid();
+  else renderOwned();
+  if (app.modal?.type === 'detail') renderModal({ preserveScroll: true });
+}
+
+async function initData() {
+  app.dataStatus = 'loading';
+  app.dataSource = 'loading';
+  app.dataError = '';
+  renderDataStatus();
+  renderGrid();
+  await loadPokemonData((update) => {
+    if (update.status === 'error') {
+      app.dataStatus = 'error';
+      app.dataError = update.error || '데이터를 불러오지 못했습니다.';
+      app.dataSource = 'error';
+      renderDataStatus();
+      renderGrid();
+      if (app.modal?.type === 'detail') closeModal();
+      return;
+    }
+    applyDataset(update.data, update.source, update.version);
+    if (update.warning) {
+      showToast(`오프라인 캐시를 사용 중입니다. (${update.warning})`, 'error');
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 도감 그리드
+// ---------------------------------------------------------------------------
+function attachImageFallbacks(container) {
+  if (!container) return;
+  container.querySelectorAll('img[data-fallback]').forEach((img) => {
+    const applyFallback = () => {
+      const fallback = img.dataset.fallback;
+      if (fallback && img.dataset.fallbackTried !== '1' && img.src !== fallback) {
+        img.dataset.fallbackTried = '1';
+        img.src = fallback;
+        return;
+      }
+      const holder = img.closest('.card-img, .detail-art, .owned-thumb');
+      if (holder) holder.classList.add('img-fallback');
+      img.style.visibility = 'hidden';
+    };
+    img.addEventListener('error', applyFallback);
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+      applyFallback();
+    }
+  });
+}
+
+function cardHtml(entry, ownedCounts) {
+  const id = entry.id;
+  const fav = app.state.favorites.includes(id);
+  const caught = app.state.caught.includes(id);
+  const ownedCount = ownedCounts.get(id) || 0;
+  const artwork = artworkOf(entry.raw);
+  const fallback = frontSpriteOf(entry.raw);
+  return `
+    <article class="card" data-id="${id}" data-testid="pokemon-card">
+      <button type="button" class="card-hit" data-action="open-detail" data-id="${id}" aria-label="${esc(entry.names.ko)} ${entry.idPadded} 상세 보기">
+        <div class="card-img">
+          ${artwork ? `<img loading="lazy" decoding="async" src="${esc(artwork)}" alt="" data-fallback="${esc(fallback)}" />` : ''}
+        </div>
+        <div class="card-info">
+          <span class="card-num">${entry.idPadded}</span>
+          <strong class="card-name">${esc(entry.names.ko)}</strong>
+          <span class="card-sub">${esc(entry.names.en)}</span>
+          <span class="card-types">${entry.typeSlugs.map(typeBadgeHtml).join('')}</span>
+        </div>
+      </button>
+      <div class="card-tools">
+        <button type="button" class="icon-toggle fav ${fav ? 'active' : ''}" data-action="toggle-favorite" data-id="${id}" data-testid="fav-${id}" aria-pressed="${fav}" aria-label="${esc(entry.names.ko)} 즐겨찾기" title="즐겨찾기">${fav ? '★' : '☆'}</button>
+        <button type="button" class="icon-toggle caught ${caught ? 'active' : ''}" data-action="toggle-caught" data-id="${id}" data-testid="caught-${id}" aria-pressed="${caught}" aria-label="${esc(entry.names.ko)} 수집 체크" title="수집 체크">${caught ? '✓' : '○'}</button>
+      </div>
+      ${ownedCount ? `<span class="owned-badge" data-testid="owned-badge-${id}">보유 ${ownedCount}</span>` : ''}
+    </article>
+  `;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const meta = document.getElementById('result-count');
+  const summary = document.getElementById('collection-summary');
+  const empty = document.getElementById('grid-empty');
+  const loadMore = document.getElementById('load-more');
+  if (!grid || !meta || !empty || !loadMore) return;
+
+  if (summary) {
+    summary.textContent = `즐겨찾기 ${app.state.favorites.length} · 수집 ${app.state.caught.length} · 보유 ${app.state.owned.length}`;
+  }
+
+  if (app.dataStatus === 'loading') {
+    meta.textContent = '데이터 불러오는 중…';
+    grid.innerHTML = '';
+    empty.hidden = true;
+    loadMore.hidden = true;
+    return;
+  }
+
+  if (app.dataStatus === 'error') {
+    meta.textContent = '데이터를 불러오지 못했습니다';
+    grid.innerHTML = '';
+    empty.hidden = false;
+    empty.innerHTML = `<p>${esc(app.dataError)}</p><button type="button" class="btn btn-primary" data-action="retry-data" data-testid="retry-data">다시 시도</button>`;
+    loadMore.hidden = true;
+    return;
+  }
+
+  const filtered = getFilteredEntries();
+  const total = app.index.length;
+  const shown = filtered.slice(0, app.loadedCount);
+  const isFiltered = Boolean(app.query.trim() || app.typeFilter || app.favOnly || app.caughtOnly);
+  meta.textContent = isFiltered
+    ? `검색 결과 ${filtered.length.toLocaleString()}마리`
+    : `전체 ${total.toLocaleString()}마리 중 ${shown.length.toLocaleString()}마리 표시`;
+
+  const ownedCounts = new Map();
+  for (const entry of app.state.owned) {
+    ownedCounts.set(entry.speciesId, (ownedCounts.get(entry.speciesId) || 0) + 1);
+  }
+  grid.innerHTML = shown.map((entry) => cardHtml(entry, ownedCounts)).join('');
+  attachImageFallbacks(grid);
+
+  if (filtered.length === 0) {
+    empty.hidden = false;
+    empty.innerHTML = `<p>조건에 맞는 포켓몬이 없습니다. 검색어나 필터를 바꿔 보세요.</p><button type="button" class="btn" data-action="reset-filters" data-testid="reset-filters">필터 초기화</button>`;
+  } else {
+    empty.hidden = true;
+    empty.innerHTML = '';
+  }
+
+  if (shown.length < filtered.length) {
+    loadMore.hidden = false;
+    loadMore.textContent = `더 보기 (${Math.min(PAGE_SIZE, filtered.length - shown.length)}마리)`;
+  } else {
+    loadMore.hidden = true;
+  }
+}
+
+function resetFilters() {
+  app.query = '';
+  app.typeFilter = '';
+  app.favOnly = false;
+  app.caughtOnly = false;
+  app.loadedCount = PAGE_SIZE;
+  const search = document.getElementById('search-input');
+  if (search) search.value = '';
+  const clear = document.querySelector('.clear-btn');
+  if (clear) clear.hidden = true;
+  const fav = document.getElementById('fav-only');
+  if (fav) fav.checked = false;
+  const caught = document.getElementById('caught-only');
+  if (caught) caught.checked = false;
+  renderTypeChips();
+  renderGrid();
+}
+
+// ---------------------------------------------------------------------------
+// 보유 포켓몬 뷰
+// ---------------------------------------------------------------------------
+function ownedCardHtml(entry) {
+  const meta = app.byId.get(entry.speciesId);
+  const names = meta ? meta.names : getPokemonNames(entry.speciesId, '');
+  const artwork = meta ? artworkOf(meta.raw) : '';
+  const fallback = meta ? frontSpriteOf(meta.raw) : '';
+  const title = entry.nickname || names.ko;
+  const moves = entry.moves.filter(Boolean);
+  const evPairs = EV_KEYS.filter((key) => entry.evs[key] > 0)
+    .map((key) => `${EV_LABELS[key]} ${entry.evs[key]}`)
+    .join(' · ');
+  const gender = entry.gender ? genderLabel(entry.gender) : '';
+
+  return `
+    <article class="owned-card" data-uid="${esc(entry.uid)}" data-species-id="${entry.speciesId}" data-testid="owned-card">
+      ${artwork ? `<img class="owned-thumb" loading="lazy" decoding="async" src="${esc(artwork)}" alt="" data-fallback="${esc(fallback)}" />` : '<div class="owned-thumb" aria-hidden="true"></div>'}
+      <div class="owned-main">
+        <div class="owned-title">
+          <strong data-testid="owned-nickname-display">${esc(title)}</strong>
+          <span class="muted">${entry.nickname ? `${esc(names.ko)} ` : ''}${padId(entry.speciesId)}</span>
+        </div>
+        <div class="owned-tags">
+          <span class="tag location-tag" data-testid="owned-location-display">${esc(entry.location || '위치 미지정')}</span>
+          ${entry.level != null ? `<span class="tag" data-testid="owned-level-display">Lv.${entry.level}</span>` : ''}
+          ${gender ? `<span class="tag">${esc(gender)}</span>` : ''}
+          ${entry.nature ? `<span class="tag">${esc(entry.nature)} 성격</span>` : ''}
+        </div>
+        ${moves.length ? `<p class="owned-moves">기술: ${esc(moves.join(', '))}</p>` : ''}
+        ${evPairs ? `<p class="owned-meta">노력치: ${esc(evPairs)}</p>` : ''}
+        ${entry.memo ? `<p class="owned-memo" data-testid="owned-memo-display">${esc(entry.memo)}</p>` : ''}
+      </div>
+      <div class="owned-actions">
+        <button type="button" class="btn" data-action="open-detail" data-id="${entry.speciesId}">도감</button>
+        <button type="button" class="btn" data-action="edit-owned" data-uid="${esc(entry.uid)}" data-testid="edit-owned">수정</button>
+        <button type="button" class="btn btn-danger" data-action="delete-owned" data-uid="${esc(entry.uid)}" data-testid="delete-owned">삭제</button>
+      </div>
+    </article>
+  `;
+}
+
+function renderOwned() {
+  const list = document.getElementById('owned-list');
+  const summary = document.getElementById('owned-summary');
+  if (!list) return;
+  const owned = app.state.owned;
+  if (summary) {
+    summary.textContent = owned.length
+      ? `총 ${owned.length}마리 · 즐겨찾기 ${app.state.favorites.length} · 수집 체크 ${app.state.caught.length}`
+      : '아직 등록한 포켓몬이 없습니다.';
+  }
+  if (!owned.length) {
+    list.innerHTML = `<div class="card-surface empty-state" data-testid="owned-empty"><p>보유 포켓몬이 없습니다. 도감에서 포켓몬을 열고 <strong>보유 포켓몬으로 추가</strong>를 눌러 등록해 보세요.</p><button type="button" class="btn btn-primary" data-action="switch-tab" data-tab="dex">도감으로 가기</button></div>`;
+    return;
+  }
+  list.innerHTML = owned.map(ownedCardHtml).join('');
+  attachImageFallbacks(list);
+}
+
+// ---------------------------------------------------------------------------
+// 상태 변경
+// ---------------------------------------------------------------------------
+function renderAfterStateChange() {
+  renderTabs();
+  if (app.tab === 'dex') renderGrid();
+  else renderOwned();
+  if (app.modal?.type === 'detail') renderModal({ preserveScroll: true });
+  updateGistInfo();
+}
+
+function commitState(nextState, { touch = true, schedule = true } = {}) {
+  const normalized = normalizeState(nextState);
+  if (touch) normalized.updatedAt = new Date().toISOString();
+  app.state = normalized;
+  saveLocalState(app.state);
+  renderAfterStateChange();
+  if (schedule && sync) sync.scheduleUpload();
+}
+
+function applyStateFromSync(nextState) {
+  const normalized = normalizeState(nextState);
+  app.state = normalized;
+  saveLocalState(app.state);
+  renderAfterStateChange();
+}
+
+function toggleFavorite(id) {
+  const set = new Set(app.state.favorites);
+  if (set.has(id)) set.delete(id);
+  else set.add(id);
+  commitState({ ...app.state, favorites: [...set].sort((a, b) => a - b) });
+}
+
+function toggleCaught(id) {
+  const set = new Set(app.state.caught);
+  if (set.has(id)) set.delete(id);
+  else set.add(id);
+  commitState({ ...app.state, caught: [...set].sort((a, b) => a - b) });
+}
+
+function deleteOwned(uid) {
+  const entry = app.state.owned.find((o) => o.uid === uid);
+  if (!entry) return;
+  commitState({ ...app.state, owned: app.state.owned.filter((o) => o.uid !== uid) });
+  showToast('보유 포켓몬을 삭제했습니다.');
+}
+
+// ---------------------------------------------------------------------------
+// 모달
+// ---------------------------------------------------------------------------
+function renderModal({ preserveScroll = false } = {}) {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  if (!app.modal) {
+    root.innerHTML = '';
+    document.body.classList.remove('modal-open');
+    return;
+  }
+  let prevScroll = 0;
+  if (preserveScroll) {
+    const body = root.querySelector('.modal-body');
+    if (body) prevScroll = body.scrollTop;
+  }
+  if (app.modal.type === 'detail') root.innerHTML = detailModalHtml(app.modal.id);
+  else if (app.modal.type === 'owned-form') root.innerHTML = ownedFormModalHtml(app.modal);
+  else if (app.modal.type === 'settings') root.innerHTML = settingsModalHtml();
+  else if (app.modal.type === 'conflict') root.innerHTML = conflictModalHtml(app.modal);
+  else root.innerHTML = '';
+
+  if (!root.innerHTML) {
+    document.body.classList.remove('modal-open');
+    return;
+  }
+  document.body.classList.add('modal-open');
+  attachImageFallbacks(root);
+  if (preserveScroll) {
+    const body = root.querySelector('.modal-body');
+    if (body) body.scrollTop = prevScroll;
+  } else {
+    const modal = root.querySelector('.modal');
+    if (modal) {
+      try {
+        modal.focus({ preventScroll: true });
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+function closeModal() {
+  if (!app.modal) return;
+  if (app.modal.type === 'owned-form' && app.modal.fromDetail && app.byId.has(app.modal.speciesId)) {
+    app.modal = { type: 'detail', id: app.modal.speciesId };
+    renderModal();
+    return;
+  }
+  app.modal = null;
+  renderModal();
+}
+
+function openDetail(id) {
+  if (!app.byId.has(id)) return;
+  app.modal = { type: 'detail', id };
+  renderModal();
+}
+
+function detailModalHtml(id) {
+  const entry = app.byId.get(id);
+  if (!entry) return '';
+  const p = entry.raw;
+  const fav = app.state.favorites.includes(id);
+  const caught = app.state.caught.includes(id);
+  const ownedEntries = app.state.owned.filter((o) => o.speciesId === id);
+  const artwork = artworkOf(p);
+  const fallback = frontSpriteOf(p);
+
+  const stats = (p.stats || []).map((s) => ({
+    slug: s?.stat?.name || '',
+    value: Number(s?.base_stat) || 0,
+  }));
+  const statRows = stats
+    .map((s) => {
+      const pct = Math.max(2, Math.min(100, Math.round((s.value / 255) * 100)));
+      const cls = s.value < 50 ? 'low' : s.value < 90 ? 'mid' : 'high';
+      return `<div class="stat-row ${cls}" data-testid="stat-${esc(s.slug)}">
+        <span class="stat-label">${esc(statName(s.slug))}</span>
+        <div class="stat-bar" role="presentation"><span style="width:${pct}%"></span></div>
+        <span class="stat-value">${s.value}</span>
+      </div>`;
+    })
+    .join('');
+
+  const abilityItems = (p.abilities || [])
+    .map((a) => ({
+      slug: a?.ability?.name,
+      hidden: Boolean(a?.is_hidden),
+    }))
+    .filter((a) => a.slug)
+    .sort((a, b) => Number(a.hidden) - Number(b.hidden))
+    .map((a) => `<li data-testid="ability-item"><span>${esc(abilityNames(a.slug).ko)}</span>${a.hidden ? '<span class="tag hidden-tag">숨겨진 특성</span>' : ''}</li>`)
+    .join('');
+
+  const methodLabel = {
+    level: '레벨',
+    machine: '기술머신',
+    egg: '알',
+    tutor: '가르침',
+  };
+  const moveRows = (p.moves || [])
+    .map((m) => {
+      const slug = m?.move?.name;
+      if (!slug) return null;
+      const details = Array.isArray(m.version_group_details) ? m.version_group_details : [];
+      let minLevel = null;
+      const methods = new Set();
+      for (const d of details) {
+        const method = d?.move_learn_method?.name;
+        if (method) methods.add(method);
+        const lvl = Number(d?.level_learned_at) || 0;
+        if (lvl > 0 && (minLevel === null || lvl < minLevel)) minLevel = lvl;
+      }
+      const parts = [];
+      if (minLevel !== null) parts.push(`Lv.${minLevel}`);
+      for (const mKey of ['machine', 'egg', 'tutor', 'level']) {
+        if (methods.has(mKey) && !(mKey === 'level' && minLevel !== null)) parts.push(methodLabel[mKey]);
+      }
+      const meta = parts.join(' · ');
+      return `<div class="move-row" data-move="${esc(slug)}"><span class="move-name">${esc(moveNames(slug).ko)}</span><span class="move-meta">${esc(meta)}</span></div>`;
+    })
+    .filter(Boolean)
+    .join('');
+
+  const ownedMini = ownedEntries
+    .map(
+      (o) => `<div class="owned-mini" data-testid="detail-owned-entry" data-uid="${esc(o.uid)}">
+        <div class="owned-mini-info">
+          <span class="owned-mini-name">${esc(o.nickname || entry.names.ko)}</span>
+          <span class="owned-tags">
+            <span class="tag location-tag">${esc(o.location || '위치 미지정')}</span>
+            ${o.level != null ? `<span class="tag">Lv.${o.level}</span>` : ''}
+            ${o.gender ? `<span class="tag">${esc(genderLabel(o.gender))}</span>` : ''}
+            ${o.nature ? `<span class="tag">${esc(o.nature)} 성격</span>` : ''}
+          </span>
+          ${o.moves.filter(Boolean).length ? `<span class="owned-moves">기술: ${esc(o.moves.filter(Boolean).join(', '))}</span>` : ''}
+          ${o.memo ? `<span class="owned-memo">${esc(o.memo)}</span>` : ''}
+        </div>
+        <div class="owned-mini-actions">
+          <button type="button" class="btn" data-action="edit-owned" data-uid="${esc(o.uid)}" data-testid="detail-edit-owned">수정</button>
+          <button type="button" class="btn btn-danger" data-action="delete-owned" data-uid="${esc(o.uid)}" data-testid="detail-delete-owned">삭제</button>
+        </div>
+      </div>`,
+    )
+    .join('');
+
+  return `
+    <div class="modal-backdrop" data-action="backdrop-close">
+      <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" data-testid="detail-modal" data-id="${id}" tabindex="-1">
+        <div class="modal-head">
+          <div>
+            <span class="modal-num">${entry.idPadded}</span>
+            <h2 id="detail-title">${esc(entry.names.ko)}</h2>
+            <p class="muted">${esc(entry.names.en)} · ${esc(entry.names.ja)} · <span class="muted">${esc(entry.slug)}</span></p>
+          </div>
+          <button type="button" class="btn icon-btn" data-action="close-modal" aria-label="상세 닫기" data-testid="detail-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="detail-top">
+            <div class="detail-art">
+              ${artwork ? `<img src="${esc(artwork)}" alt="${esc(entry.names.ko)} 공식 일러스트" data-fallback="${esc(fallback)}" data-testid="detail-image" />` : ''}
+            </div>
+            <div class="detail-summary">
+              <div class="type-badges">${entry.typeSlugs.map(typeBadgeHtml).join('')}</div>
+              <div class="detail-actions">
+                <button type="button" class="btn ${fav ? 'btn-accent' : ''}" data-action="toggle-favorite" data-id="${id}" data-testid="detail-fav" aria-pressed="${fav}">${fav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기'}</button>
+                <button type="button" class="btn ${caught ? 'btn-accent' : ''}" data-action="toggle-caught" data-id="${id}" data-testid="detail-caught" aria-pressed="${caught}">${caught ? '✓ 수집 체크됨' : '○ 수집 체크'}</button>
+              </div>
+              <dl class="facts">
+                <div><dt>키</dt><dd>${p.height != null ? `${(p.height / 10).toFixed(1)} m` : '-'}</dd></div>
+                <div><dt>몸무게</dt><dd>${p.weight != null ? `${(p.weight / 10).toFixed(1)} kg` : '-'}</dd></div>
+                <div><dt>기본 경험치</dt><dd>${p.base_experience ?? '-'}</dd></div>
+                <div><dt>종족값 합계</dt><dd data-testid="stats-total">${entry.statsTotal}</dd></div>
+              </dl>
+              <div class="owned-summary">
+                <h3>보유 개체 <span class="muted">${ownedEntries.length}</span></h3>
+                <div class="owned-mini-list" data-testid="detail-owned-list">${ownedMini || '<p class="hint">아직 이 포켓몬을 보유 목록에 추가하지 않았습니다.</p>'}</div>
+                <button type="button" class="btn btn-primary" data-action="add-owned" data-id="${id}" data-testid="add-owned">＋ 보유 포켓몬으로 추가</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="detail-section">
+            <h3>종족값</h3>
+            <div class="stats-list">${statRows}</div>
+          </section>
+
+          <section class="detail-section">
+            <h3>특성 <span class="muted">${(p.abilities || []).length}</span></h3>
+            <ul class="ability-list">${abilityItems}</ul>
+          </section>
+
+          <section class="detail-section">
+            <h3>기술 <span class="muted">${(p.moves || []).length}개</span></h3>
+            <div class="moves-list" data-testid="moves-list">${moveRows || '<p class="hint">기술 정보가 없습니다.</p>'}</div>
+          </section>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openOwnedForm({ mode, speciesId = null, uid = null, fromDetail = false }) {
+  let entry = null;
+  if (mode === 'edit') {
+    entry = app.state.owned.find((o) => o.uid === uid);
+    if (!entry) {
+      showToast('수정할 보유 포켓몬을 찾지 못했습니다.', 'error');
+      return;
+    }
+    speciesId = entry.speciesId;
+  }
+  if (!speciesId) return;
+  app.modal = {
+    type: 'owned-form',
+    mode,
+    uid: mode === 'edit' ? uid : null,
+    speciesId,
+    fromDetail,
+  };
+  renderModal();
+}
+
+function ownedFormModalHtml(modal) {
+  const isEdit = modal.mode === 'edit';
+  const existing = isEdit ? app.state.owned.find((o) => o.uid === modal.uid) : null;
+  if (isEdit && !existing) return '';
+  const entry = existing || normalizeOwnedEntry({ speciesId: modal.speciesId });
+  const speciesId = entry.speciesId;
+  const meta = app.byId.get(speciesId);
+  const names = meta ? meta.names : getPokemonNames(speciesId, '');
+  const location = entry.location || '';
+  const title = isEdit ? '보유 포켓몬 수정' : '보유 포켓몬 추가';
+
+  const genderOpts = GENDERS.map(
+    (g) => `<option value="${g.value}" ${entry.gender === g.value ? 'selected' : ''}>${esc(g.label)}</option>`,
+  ).join('');
+  const natureOpts =
+    `<option value="">선택 안 함</option>` +
+    NATURES.map((n) => `<option value="${esc(n)}" ${entry.nature === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const locationChips = LOCATION_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="chip-btn ${location === preset ? 'active' : ''}" data-action="location-preset" data-location="${esc(preset)}" data-testid="location-${esc(preset.replace('/', ''))}">${esc(preset)}</button>`,
+  ).join('');
+  const evInputs = EV_KEYS.map(
+    (key) =>
+      `<label class="ev-field">${esc(EV_LABELS[key])}<input type="number" name="ev_${key}" min="0" max="252" step="1" inputmode="numeric" value="${entry.evs[key] || 0}" data-testid="ev-${key}" /></label>`,
+  ).join('');
+  const moveInputs = [0, 1, 2, 3]
+    .map(
+      (i) =>
+        `<input type="text" name="move_${i + 1}" maxlength="60" value="${esc(entry.moves[i] || '')}" placeholder="기술 ${i + 1}" aria-label="기술 ${i + 1}" data-testid="owned-move-${i + 1}" />`,
+    )
+    .join('');
+
+  return `
+    <div class="modal-backdrop" data-action="backdrop-close">
+      <div class="modal owned-modal" role="dialog" aria-modal="true" aria-labelledby="owned-form-title" data-testid="owned-form-modal" tabindex="-1">
+        <div class="modal-head">
+          <div>
+            <span class="modal-num">${padId(speciesId)} ${esc(names.ko)}</span>
+            <h2 id="owned-form-title" data-testid="owned-form-title">${title}</h2>
+          </div>
+          <button type="button" class="btn icon-btn" data-action="close-modal" aria-label="닫기" data-testid="owned-form-close">✕</button>
+        </div>
+        <form class="modal-body owned-form" id="owned-form" data-testid="owned-form" data-mode="${modal.mode}" data-uid="${esc(isEdit ? entry.uid : '')}" data-species-id="${speciesId}" data-from-detail="${modal.fromDetail ? '1' : '0'}" novalidate>
+          <div class="form-grid">
+            <label>닉네임
+              <input type="text" name="nickname" maxlength="40" value="${esc(entry.nickname)}" placeholder="비워 두면 종 이름 사용" data-testid="owned-nickname" />
+            </label>
+            <label>레벨
+              <input type="number" name="level" min="1" max="100" step="1" inputmode="numeric" value="${entry.level ?? ''}" placeholder="1~100" data-testid="owned-level" />
+            </label>
+            <label>성별
+              <select name="gender" data-testid="owned-gender">${genderOpts}</select>
+            </label>
+            <label>성격
+              <select name="nature" data-testid="owned-nature">${natureOpts}</select>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>위치 태그</legend>
+            <div class="chip-row" id="location-presets">${locationChips}</div>
+            <input type="text" name="location" id="owned-location" maxlength="30" value="${esc(location)}" placeholder="프리셋을 고르거나 직접 입력 (예: 박스 3, 홈)" data-testid="owned-location" aria-label="위치 태그 직접 입력" />
+          </fieldset>
+
+          <fieldset>
+            <legend>노력치 (0~252)</legend>
+            <div class="ev-grid">${evInputs}</div>
+          </fieldset>
+
+          <fieldset>
+            <legend>기술배치 (최대 4)</legend>
+            <div class="moves-grid">${moveInputs}</div>
+          </fieldset>
+
+          <label>메모
+            <textarea name="memo" rows="3" maxlength="500" placeholder="실전 용도·잡은 날짜 등" data-testid="owned-memo">${esc(entry.memo)}</textarea>
+          </label>
+
+          <p class="form-error" id="owned-form-error" role="alert" hidden data-testid="owned-form-error"></p>
+          <div class="form-actions">
+            <button type="button" class="btn" data-action="close-modal">취소</button>
+            <button type="submit" class="btn btn-primary" data-testid="owned-save">${isEdit ? '수정 저장' : '보유 목록에 추가'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function setOwnedFormError(message) {
+  const el = document.getElementById('owned-form-error');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = !message;
+}
+
+function updateLocationChipStates() {
+  const input = document.getElementById('owned-location');
+  const value = input ? input.value.trim() : '';
+  document.querySelectorAll('#location-presets .chip-btn').forEach((chip) => {
+    chip.classList.toggle('active', chip.dataset.location === value);
+  });
+}
+
+function handleOwnedSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const fd = new FormData(form);
+
+  const levelRaw = String(fd.get('level') ?? '').trim();
+  let level = null;
+  if (levelRaw !== '') {
+    const n = Number(levelRaw);
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1 || n > 100) {
+      setOwnedFormError('레벨은 1~100 사이의 정수로 입력해 주세요.');
+      form.querySelector('[name="level"]')?.focus();
+      return;
+    }
+    level = n;
+  }
+
+  const evs = {};
+  for (const key of EV_KEYS) {
+    const raw = String(fd.get(`ev_${key}`) ?? '').trim();
+    const n = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > 252) {
+      setOwnedFormError(`노력치(${EV_LABELS[key]})는 0~252 사이의 정수로 입력해 주세요.`);
+      form.querySelector(`[name="ev_${key}"]`)?.focus();
+      return;
+    }
+    evs[key] = n;
+  }
+  setOwnedFormError('');
+
+  const speciesId = Number(form.dataset.speciesId);
+  const isEdit = form.dataset.mode === 'edit';
+  const uid = form.dataset.uid;
+  const fromDetail = form.dataset.fromDetail === '1';
+  const entryData = {
+    speciesId,
+    nickname: String(fd.get('nickname') ?? '').trim().slice(0, 40),
+    location: String(fd.get('location') ?? '').trim().slice(0, 30),
+    level,
+    gender: String(fd.get('gender') ?? ''),
+    nature: String(fd.get('nature') ?? ''),
+    evs,
+    moves: [1, 2, 3, 4].map((i) => String(fd.get(`move_${i}`) ?? '').trim().slice(0, 60)),
+    memo: String(fd.get('memo') ?? '').trim().slice(0, 500),
+  };
+
+  if (isEdit) {
+    const owned = app.state.owned.map((o) =>
+      o.uid === uid
+        ? normalizeOwnedEntry({ ...o, ...entryData, uid, updatedAt: new Date().toISOString() })
+        : o,
+    );
+    commitState({ ...app.state, owned });
+    showToast('보유 포켓몬 정보를 수정했습니다.', 'success');
+  } else {
+    const entry = normalizeOwnedEntry({
+      ...entryData,
+      uid: newUid(),
+      updatedAt: new Date().toISOString(),
+    });
+    const caught = new Set(app.state.caught);
+    caught.add(speciesId);
+    commitState({
+      ...app.state,
+      owned: [...app.state.owned, entry],
+      caught: [...caught].sort((a, b) => a - b),
+    });
+    showToast('보유 포켓몬으로 등록했습니다. (수집 체크 포함)', 'success');
+  }
+
+  if (fromDetail && app.byId.has(speciesId)) {
+    app.modal = { type: 'detail', id: speciesId };
+    renderModal();
+  } else {
+    app.modal = null;
+    renderModal();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 설정 & Gist
+// ---------------------------------------------------------------------------
+function openSettings() {
+  app.modal = { type: 'settings' };
+  renderModal();
+}
+
+function gistInfoHtml() {
+  if (!sync) return '';
+  if (!sync.hasToken()) {
+    return '아직 GitHub에 연결되지 않았습니다. 토큰을 입력하면 전용 비공개 Gist(<code>pokemon-dictionary-state.json</code>)를 자동으로 찾거나 새로 만듭니다.';
+  }
+  const gistId = storageGet(STORAGE_KEYS.gistId) || '';
+  const st = sync.getStatus();
+  const statusLine =
+    st.state === 'error'
+      ? `<span style="color:var(--danger);font-weight:700">${esc(st.error || '동기화 오류')}</span>`
+      : st.state === 'synced'
+        ? `동기화됨${st.at ? ` · 마지막 ${esc(fmtDateTime(new Date(st.at).toISOString()))}` : ''}`
+        : st.detail
+          ? esc(st.detail)
+          : '동기화 중…';
+  if (gistId) {
+    return `${statusLine}<br />비공개 Gist: <a href="https://gist.github.com/${encodeURIComponent(gistId)}" target="_blank" rel="noopener noreferrer">gist.github.com/${esc(gistId)}</a> · 파일 <code>pokemon-dictionary-state.json</code>`;
+  }
+  return statusLine;
+}
+
+function updateGistInfo() {
+  if (app.modal?.type !== 'settings') return;
+  const el = document.getElementById('gist-info');
+  if (el) el.innerHTML = gistInfoHtml();
+}
+
+function settingsModalHtml() {
+  const connected = Boolean(sync && sync.hasToken());
+  const token = storageGet(STORAGE_KEYS.token) || '';
+  const last4 = token ? token.slice(-4) : '';
+  return `
+    <div class="modal-backdrop" data-action="backdrop-close">
+      <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" data-testid="settings-modal" tabindex="-1">
+        <div class="modal-head">
+          <div>
+            <h2 id="settings-title">설정 · 동기화</h2>
+            <p class="muted">보유 포켓몬·즐겨찾기·수집 체크를 기기 간에 이어서 관리합니다.</p>
+          </div>
+          <button type="button" class="btn icon-btn" data-action="close-modal" aria-label="설정 닫기" data-testid="settings-close">✕</button>
+        </div>
+        <div class="modal-body settings-body">
+          <section>
+            <h3>GitHub 비공개 Gist 동기화</h3>
+            <p class="hint">전용 비공개 Gist(<code>pokemon-dictionary-state.json</code>, 설명 <code>pokemon-dictionary-sync</code>)를 자동으로 찾고, 없으면 새로 만듭니다. 로컬 저장은 토큰 없이도 항상 즉시 동작합니다.</p>
+            <form id="settings-token-form" data-testid="settings-token-form" novalidate>
+              <label for="pat-input">Personal Access Token (PAT)</label>
+              <div class="token-row">
+                <input id="pat-input" name="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${connected ? '새 토큰으로 바꾸려면 입력' : 'ghp_... 또는 github_pat_...'}" data-testid="pat-input" aria-label="GitHub Personal Access Token" />
+                <button type="button" class="btn" data-action="toggle-pat" data-testid="toggle-pat">보기</button>
+              </div>
+              ${connected ? `<div class="connected-token" data-testid="connected-token">연결됨 · 저장된 토큰 끝 ••••${esc(last4)}</div>` : ''}
+              <p class="form-error" id="settings-error" role="alert" hidden data-testid="settings-error"></p>
+              <div class="form-actions left" style="margin-top:10px">
+                <button type="submit" class="btn btn-primary" data-testid="pat-connect">${connected ? '다시 연결 및 동기화' : '연결 및 동기화'}</button>
+                <button type="button" class="btn btn-danger" data-action="disconnect" data-testid="pat-disconnect" ${connected ? '' : 'hidden'}>연결 해제</button>
+              </div>
+            </form>
+            <p class="hint">토큰은 이 브라우저의 <code>localStorage</code>에만 저장되며 <code>api.github.com</code> 외에는 어디에도 전송하지 않습니다. 공용 기기에서는 사용 후 <strong>연결 해제</strong>로 지우세요.</p>
+            <details class="token-guide" data-testid="token-guide">
+              <summary>토큰 발급 방법 (최소 권한)</summary>
+              <ul>
+                <li><strong>Fine-grained PAT</strong>: GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Account permissions → <strong>Gists: Read and write</strong>만 부여합니다. 저장소 권한은 필요 없습니다.</li>
+                <li><strong>Classic PAT</strong>: Tokens (classic) → Generate new token (classic) → <code>gist</code> 스코프만 체크합니다. 다른 스코프는 체크하지 마세요.</li>
+                <li>Gist는 항상 <code>public: false</code>(비공개)로 생성·수정합니다.</li>
+              </ul>
+            </details>
+            <div class="gist-info" id="gist-info" data-testid="gist-info" style="margin-top:10px">${gistInfoHtml()}</div>
+          </section>
+
+          <hr />
+
+          <section>
+            <h3>JSON 백업</h3>
+            <div class="backup-row">
+              <button type="button" class="btn" data-action="export-json" data-testid="export-json">JSON 내보내기</button>
+              <label class="btn file-btn">JSON 가져오기<input type="file" id="import-file" accept="application/json,.json" data-testid="import-json-input" hidden /></label>
+            </div>
+            <p class="hint">내보내기: 보유 포켓몬·즐겨찾기·수집 체크를 JSON 파일로 저장합니다. 가져오기: 이 기기의 로컬 데이터를 파일 내용으로 교체합니다.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setSettingsError(message) {
+  const el = document.getElementById('settings-error');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = !message;
+}
+
+async function handleSettingsSubmit(event) {
+  event.preventDefault();
+  const input = document.getElementById('pat-input');
+  const typed = (input?.value || '').trim();
+  const stored = storageGet(STORAGE_KEYS.token) || '';
+  const token = typed || stored;
+  if (!token) {
+    setSettingsError('GitHub Personal Access Token을 입력해 주세요.');
+    input?.focus();
+    return;
+  }
+  setSettingsError('');
+  await sync.connect(token);
+  if (app.modal?.type === 'settings') renderModal();
+}
+
+function togglePatVisibility() {
+  const input = document.getElementById('pat-input');
+  const btn = document.querySelector('[data-action="toggle-pat"]');
+  if (!input || !btn) return;
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? '보기' : '숨기기';
+}
+
+function handleDisconnect() {
+  if (!sync) return;
+  sync.disconnect();
+  if (app.modal?.type === 'settings') renderModal();
+}
+
+function exportJson() {
+  const content = serializeBackup(app.state);
+  const blob = new Blob([content], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  a.href = url;
+  a.download = `pokemon-dictionary-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('JSON 백업 파일을 내보냈습니다.', 'success');
+}
+
+function handleImportFile(file, inputEl) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = parseBackup(String(reader.result || ''));
+      commitState(imported);
+      showToast(
+        `JSON 백업을 가져왔습니다. (보유 ${imported.owned.length} · 즐겨찾기 ${imported.favorites.length} · 수집 ${imported.caught.length})`,
+        'success',
+      );
+    } catch (err) {
+      showToast(err?.message || 'JSON 백업을 가져오지 못했습니다.', 'error');
+    }
+    if (inputEl) inputEl.value = '';
+  };
+  reader.onerror = () => {
+    showToast('파일을 읽지 못했습니다.', 'error');
+    if (inputEl) inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ---------------------------------------------------------------------------
+// 충돌 확인 모달
+// ---------------------------------------------------------------------------
+function openConflictModal(local, remote) {
+  app.modal = { type: 'conflict', local, remote };
+  renderModal();
+}
+
+function conflictModalHtml(modal) {
+  const { local, remote } = modal;
+  const summary = (s) =>
+    `보유 ${s.owned.length}마리 · 즐겨찾기 ${s.favorites.length} · 수집 체크 ${s.caught.length}`;
+  return `
+    <div class="modal-backdrop" data-action="backdrop-close">
+      <div class="modal conflict-modal" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" data-testid="conflict-modal" tabindex="-1">
+        <div class="modal-head">
+          <div>
+            <span class="modal-num">동기화 확인</span>
+            <h2 id="conflict-title" data-testid="conflict-title">원격 Gist가 이 기기보다 최신입니다</h2>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="hint">다른 기기에서 저장한 내용이 원격 Gist에 더 최근 시각으로 저장되어 있습니다. 덮어쓰기 전에 어떻게 처리할지 선택해 주세요.</p>
+          <ul class="conflict-compare">
+            <li data-testid="conflict-remote-info"><strong>원격 Gist</strong><br />${esc(fmtDateTime(remote.updatedAt))}<br />${esc(summary(remote))}</li>
+            <li data-testid="conflict-local-info"><strong>이 기기(로컬)</strong><br />${esc(fmtDateTime(local.updatedAt))}<br />${esc(summary(local))}</li>
+          </ul>
+          <div class="conflict-actions">
+            <button type="button" class="btn btn-primary" data-action="conflict" data-choice="merge" data-testid="conflict-merge">병합 (권장)</button>
+            <button type="button" class="btn" data-action="conflict" data-choice="remote" data-testid="conflict-remote">원격으로 덮어쓰기</button>
+            <button type="button" class="btn" data-action="conflict" data-choice="local" data-testid="conflict-local">로컬 유지 (업로드)</button>
+            <button type="button" class="btn btn-ghost" data-action="conflict" data-choice="cancel" data-testid="conflict-cancel">나중에</button>
+          </div>
+          <p class="hint"><strong>병합</strong>은 양쪽에만 있는 보유 개체·즐겨찾기·수집 체크를 모두 합치고, 같은 개체(uid)는 더 최근에 수정된 쪽을 사용합니다.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function handleConflictChoice(choice) {
+  if (!app.modal || app.modal.type !== 'conflict') return;
+  app.modal = null;
+  renderModal();
+  if (sync) await sync.resolveConflict(choice);
+}
+
+async function handleSyncNow() {
+  if (!sync) return;
+  if (!sync.hasToken()) {
+    showToast('GitHub 토큰을 연결하면 비공개 Gist로 동기화할 수 있습니다.');
+    openSettings();
+    return;
+  }
+  await sync.manualSync();
+}
+
+// ---------------------------------------------------------------------------
+// 이벤트
+// ---------------------------------------------------------------------------
+function onClick(event) {
+  const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+  if (!target) return;
+  const action = target.dataset.action;
+
+  if (action === 'backdrop-close') {
+    if (event.target === target && app.modal && app.modal.type !== 'conflict') closeModal();
+    return;
+  }
+
+  switch (action) {
+    case 'switch-tab': {
+      const tab = target.dataset.tab === 'owned' ? 'owned' : 'dex';
+      app.tab = tab;
+      renderTabs();
+      if (tab === 'dex') renderGrid();
+      else renderOwned();
+      break;
+    }
+    case 'filter-type': {
+      app.typeFilter = target.dataset.type || '';
+      app.loadedCount = PAGE_SIZE;
+      renderTypeChips();
+      renderGrid();
+      break;
+    }
+    case 'clear-search': {
+      app.query = '';
+      const input = document.getElementById('search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      target.hidden = true;
+      app.loadedCount = PAGE_SIZE;
+      renderGrid();
+      break;
+    }
+    case 'load-more': {
+      app.loadedCount += PAGE_SIZE;
+      renderGrid();
+      break;
+    }
+    case 'reset-filters': {
+      resetFilters();
+      break;
+    }
+    case 'toggle-theme': {
+      applyTheme(app.theme === 'dark' ? 'light' : 'dark');
+      break;
+    }
+    case 'toggle-favorite': {
+      toggleFavorite(Number(target.dataset.id));
+      break;
+    }
+    case 'toggle-caught': {
+      toggleCaught(Number(target.dataset.id));
+      break;
+    }
+    case 'open-detail': {
+      openDetail(Number(target.dataset.id));
+      break;
+    }
+    case 'close-modal': {
+      closeModal();
+      break;
+    }
+    case 'open-settings': {
+      openSettings();
+      break;
+    }
+    case 'sync-now': {
+      void handleSyncNow();
+      break;
+    }
+    case 'add-owned': {
+      openOwnedForm({ mode: 'add', speciesId: Number(target.dataset.id), fromDetail: true });
+      break;
+    }
+    case 'edit-owned': {
+      openOwnedForm({
+        mode: 'edit',
+        uid: target.dataset.uid,
+        fromDetail: app.modal?.type === 'detail',
+      });
+      break;
+    }
+    case 'delete-owned': {
+      deleteOwned(target.dataset.uid);
+      break;
+    }
+    case 'location-preset': {
+      const input = document.getElementById('owned-location');
+      if (input) {
+        input.value = target.dataset.location || '';
+        updateLocationChipStates();
+      }
+      break;
+    }
+    case 'toggle-pat': {
+      togglePatVisibility();
+      break;
+    }
+    case 'disconnect': {
+      handleDisconnect();
+      break;
+    }
+    case 'export-json': {
+      exportJson();
+      break;
+    }
+    case 'conflict': {
+      void handleConflictChoice(target.dataset.choice);
+      break;
+    }
+    case 'retry-data': {
+      void initData();
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function onDocumentInput(event) {
+  const t = event.target;
+  if (!(t instanceof HTMLElement)) return;
+  if (t.id === 'search-input') {
+    app.query = t.value || '';
+    app.loadedCount = PAGE_SIZE;
+    const clear = document.querySelector('.clear-btn');
+    if (clear) clear.hidden = !app.query;
+    renderGrid();
+  } else if (t.id === 'owned-location') {
+    updateLocationChipStates();
+  }
+}
+
+function onDocumentChange(event) {
+  const t = event.target;
+  if (!(t instanceof HTMLElement)) return;
+  if (t.id === 'sort-select') {
+    app.sort = t.value;
+    app.loadedCount = PAGE_SIZE;
+    renderGrid();
+  } else if (t.id === 'fav-only') {
+    app.favOnly = t.checked;
+    app.loadedCount = PAGE_SIZE;
+    renderGrid();
+  } else if (t.id === 'caught-only') {
+    app.caughtOnly = t.checked;
+    app.loadedCount = PAGE_SIZE;
+    renderGrid();
+  } else if (t.id === 'import-file' && t instanceof HTMLInputElement) {
+    handleImportFile(t.files?.[0], t);
+  }
+}
+
+function onDocumentSubmit(event) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  if (form.id === 'owned-form') handleOwnedSubmit(event);
+  else if (form.id === 'settings-token-form') void handleSettingsSubmit(event);
+}
+
+function onKeydown(event) {
+  if (event.key !== 'Escape' || !app.modal) return;
+  if (app.modal.type === 'conflict') {
+    void handleConflictChoice('cancel');
+  } else {
+    closeModal();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 초기화
+// ---------------------------------------------------------------------------
+function init() {
+  applyTheme(loadTheme(), false);
+  renderShell();
+  sync = new SyncManager({
+    getState: () => app.state,
+    applyState: applyStateFromSync,
+    onStatus: () => renderSync(),
+    onConflict: ({ local, remote }) => openConflictModal(local, remote),
+    notify: (message, kind) => showToast(message, kind),
+    getToken: () => storageGet(STORAGE_KEYS.token),
+    setToken: (token) => {
+      if (token) storageSet(STORAGE_KEYS.token, token);
+      else storageRemove(STORAGE_KEYS.token);
+    },
+    getGistId: () => storageGet(STORAGE_KEYS.gistId),
+    setGistId: (gistId) => {
+      if (gistId) storageSet(STORAGE_KEYS.gistId, gistId);
+      else storageRemove(STORAGE_KEYS.gistId);
+    },
+  });
+
+  renderTypeChips();
+  renderTabs();
+  renderSync();
+  renderGrid();
+
+  document.addEventListener('click', onClick);
+  document.addEventListener('input', onDocumentInput);
+  document.addEventListener('change', onDocumentChange);
+  document.addEventListener('submit', onDocumentSubmit);
+  document.addEventListener('keydown', onKeydown);
+  window.addEventListener('online', () => sync.handleNetworkChange(true));
+  window.addEventListener('offline', () => sync.handleNetworkChange(false));
+
+  void initData();
+  void sync.init();
+}
+
+init();
