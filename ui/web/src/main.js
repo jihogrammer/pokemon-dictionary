@@ -15,6 +15,14 @@ import {
   NATURES,
   EV_KEYS,
   EV_LABELS,
+  IV_KEYS,
+  IV_MAX,
+  EV_MAX_PER_STAT,
+  EV_MAX_TOTAL,
+  EV_PRESETS,
+  IV_PRESETS,
+  evTotal,
+  ivSummary,
   storageGet,
   storageSet,
   storageRemove,
@@ -27,6 +35,8 @@ import {
   parseBackup,
 } from './lib/state.js';
 import { SyncManager } from './lib/sync.js';
+import { choseongHaystack, isChoseongToken } from './lib/hangul.js';
+import { applyHomeFormPolicy } from './lib/forms.js';
 
 const PAGE_SIZE = 48;
 
@@ -40,7 +50,7 @@ const app = {
   dataError: '',
   loadedCount: PAGE_SIZE,
   query: '',
-  typeFilter: '',
+  typeFilters: [],
   sort: 'id-asc',
   favOnly: false,
   caughtOnly: false,
@@ -49,6 +59,8 @@ const app = {
   theme: 'light',
   modal: null,
   toastTimer: null,
+  gmaxSpecies: new Set(),
+  formPolicy: null,
 };
 
 /** @type {SyncManager | null} */
@@ -172,11 +184,13 @@ function buildIndex(data) {
     for (const s of p.stats || []) {
       if (s?.stat?.name) statMap[s.stat.name] = Number(s.base_stat) || 0;
     }
+    const speciesSlug = p.species?.name || slug;
     return {
       raw: p,
       id,
       idPadded: padId(id),
       slug,
+      speciesSlug,
       names,
       typeSlugs,
       abilities,
@@ -184,6 +198,9 @@ function buildIndex(data) {
       statMap,
       statsTotal,
       haystack,
+      // 초성 검색용: '피카츄' → 'ㅍㅋㅊ'
+      initials: choseongHaystack(names.ko, names.en, slug),
+      canGmax: app.gmaxSpecies.has(speciesSlug),
     };
   });
 }
@@ -199,16 +216,24 @@ function getFilteredEntries() {
     .map((token) => {
       const digits = token.replace(/^#/, '');
       const isNumber = /^\d+$/.test(digits);
-      return { raw: token, num: isNumber ? Number(digits) : null };
+      return {
+        raw: token,
+        num: isNumber ? Number(digits) : null,
+        choseong: isChoseongToken(token) ? token : null,
+      };
     });
 
+  const typeFilters = app.typeFilters;
   const filtered = app.index.filter((entry) => {
-    if (app.typeFilter && !entry.typeSlugs.includes(app.typeFilter)) return false;
+    if (typeFilters.length && !typeFilters.every((slug) => entry.typeSlugs.includes(slug))) return false;
     if (app.favOnly && !fav.has(entry.id)) return false;
     if (app.caughtOnly && !caught.has(entry.id)) return false;
     for (const token of tokens) {
       if (token.num !== null) {
         if (entry.id !== token.num) return false;
+      } else if (token.choseong) {
+        // 초성만 입력한 경우: 이름의 초성 문자열에서 찾는다. (ㅍㅋㅊ → 피카츄)
+        if (!entry.initials.includes(token.choseong)) return false;
       } else if (!entry.haystack.includes(token.raw)) {
         return false;
       }
@@ -273,8 +298,8 @@ function renderShell() {
     </header>
 
     <nav class="tabs" role="tablist" aria-label="화면 전환">
-      <button type="button" class="tab active" role="tab" data-action="switch-tab" data-tab="dex" data-testid="tab-dex" aria-selected="true">도감</button>
-      <button type="button" class="tab" role="tab" data-action="switch-tab" data-tab="owned" data-testid="tab-owned" aria-selected="false">내 포켓몬 <span id="owned-count" class="pill" data-testid="owned-count">0</span></button>
+      <button type="button" class="tab active" id="tab-dex" role="tab" data-action="switch-tab" data-tab="dex" data-testid="tab-dex" aria-selected="true" aria-controls="dex-view">도감</button>
+      <button type="button" class="tab" id="tab-owned" role="tab" data-action="switch-tab" data-tab="owned" data-testid="tab-owned" aria-selected="false" aria-controls="owned-view">내 포켓몬 <span id="owned-count" class="pill" data-testid="owned-count">0</span></button>
     </nav>
 
     <main id="main">
@@ -283,7 +308,7 @@ function renderShell() {
           <div class="search-row">
             <label class="search-box">
               <span aria-hidden="true">🔍</span>
-              <input id="search-input" data-testid="search-input" type="search" placeholder="이름(한/영/일), 번호, 타입, 특성, 기술 검색" autocomplete="off" enterkeyhint="search" aria-label="포켓몬 검색" />
+              <input id="search-input" data-testid="search-input" type="search" placeholder="이름·초성(ㅍㅋㅊ)·번호·타입·특성·기술 검색" autocomplete="off" enterkeyhint="search" aria-label="포켓몬 검색" />
               <button type="button" class="clear-btn" data-action="clear-search" data-testid="clear-search" aria-label="검색어 지우기" hidden>✕</button>
             </label>
             <select id="sort-select" data-testid="sort-select" aria-label="정렬">
@@ -292,6 +317,10 @@ function renderShell() {
               <option value="name-ko">이름 가나다순</option>
               <option value="stats-desc">종족값 합계 높은순</option>
             </select>
+          </div>
+          <div class="type-filter-head">
+            <span class="filter-label">타입 <span class="muted" data-testid="type-filter-hint">최대 2개 · 둘 다 가진 포켓몬만</span></span>
+            <span class="type-filter-active" id="type-filter-active" data-testid="type-filter-active"></span>
           </div>
           <div class="type-chips" id="type-chips" role="group" aria-label="타입 필터"></div>
           <div class="filter-row">
@@ -335,13 +364,44 @@ function renderShell() {
 function renderTypeChips() {
   const el = document.getElementById('type-chips');
   if (!el) return;
-  const allActive = app.typeFilter === '';
+  const selected = app.typeFilters;
+  const allActive = selected.length === 0;
   el.innerHTML =
     `<button type="button" class="type-chip ${allActive ? 'active' : ''}" data-action="filter-type" data-type="" data-testid="type-all" aria-pressed="${allActive}">전체</button>` +
     TYPE_ORDER.map((slug) => {
-      const active = app.typeFilter === slug;
-      return `<button type="button" class="type-chip ${active ? 'active' : ''}" data-action="filter-type" data-type="${slug}" data-testid="type-${slug}" aria-pressed="${active}">${esc(typeNames(slug).ko)}</button>`;
+      const active = selected.includes(slug);
+      const order = active ? selected.indexOf(slug) + 1 : 0;
+      return `<button type="button" class="type-chip ${active ? 'active' : ''}" data-action="filter-type" data-type="${slug}" data-testid="type-${slug}" aria-pressed="${active}"${active ? ` data-order="${order}"` : ''}>${order ? `<span class="chip-order">${order}</span>` : ''}${esc(typeNames(slug).ko)}</button>`;
     }).join('');
+  const activeLabel = document.getElementById('type-filter-active');
+  if (activeLabel) {
+    activeLabel.textContent = selected.length
+      ? `${selected.map((slug) => typeNames(slug).ko).join(' + ')}${selected.length === 2 ? ' (모두 보유)' : ''}`
+      : '';
+    activeLabel.dataset.count = String(selected.length);
+  }
+}
+
+/** 타입 칩 토글: 최대 2개. 2개를 넘기면 먼저 고른 타입을 밀어낸다. */
+function toggleTypeFilter(slug) {
+  app.loadedCount = PAGE_SIZE;
+  if (!slug) {
+    app.typeFilters = [];
+    renderTypeChips();
+    renderGrid();
+    return;
+  }
+  const current = app.typeFilters;
+  if (current.includes(slug)) {
+    app.typeFilters = current.filter((item) => item !== slug);
+  } else if (current.length < 2) {
+    app.typeFilters = [...current, slug];
+  } else {
+    app.typeFilters = [current[1], slug];
+    showToast('타입은 최대 2개까지 선택할 수 있어 먼저 고른 타입을 해제했습니다.');
+  }
+  renderTypeChips();
+  renderGrid();
 }
 
 function renderTabs() {
@@ -382,7 +442,8 @@ function renderDataStatus() {
             ? '오프라인 캐시'
             : app.dataSource;
     const versionText = app.dataVersion ? ` · 버전 ${String(app.dataVersion).replace(/"/g, '').slice(0, 22)}` : '';
-    el.textContent = `데이터: ${label} · ${app.data.length.toLocaleString()}마리${versionText}`;
+    const excludedCount = app.formPolicy?.excluded?.length || 0;    const policyText = excludedCount ? ` · HOME 폼 ${excludedCount.toLocaleString()}개 제외` : '';
+    el.textContent = `데이터: ${label} · ${app.data.length.toLocaleString()}마리${policyText}${versionText}`;
   }
 }
 
@@ -434,14 +495,18 @@ function showToast(message, kind = 'info') {
 // 데이터 적용
 // ---------------------------------------------------------------------------
 function applyDataset(data, source, version) {
-  app.data = data;
+  // 도감에는 Pokémon HOME 에 보관 가능한 영구 폼만 남긴다.
+  const policy = applyHomeFormPolicy(data);
+  app.formPolicy = policy;
+  app.gmaxSpecies = policy.gmaxSpecies;
+  app.data = policy.entries;
   app.dataStatus = 'ready';
   app.dataSource = source;
   app.dataVersion = version || '';
   app.dataError = '';
-  app.index = buildIndex(data);
+  app.index = buildIndex(app.data);
   app.byId = new Map(app.index.map((entry) => [entry.id, entry]));
-  if (app.loadedCount > data.length) app.loadedCount = PAGE_SIZE;
+  if (app.loadedCount > app.data.length) app.loadedCount = PAGE_SIZE;
   renderDataStatus();
   if (app.tab === 'dex') renderGrid();
   else renderOwned();
@@ -556,7 +621,7 @@ function renderGrid() {
   const filtered = getFilteredEntries();
   const total = app.index.length;
   const shown = filtered.slice(0, app.loadedCount);
-  const isFiltered = Boolean(app.query.trim() || app.typeFilter || app.favOnly || app.caughtOnly);
+  const isFiltered = Boolean(app.query.trim() || app.typeFilters.length || app.favOnly || app.caughtOnly);
   meta.textContent = isFiltered
     ? `검색 결과 ${filtered.length.toLocaleString()}마리`
     : `전체 ${total.toLocaleString()}마리 중 ${shown.length.toLocaleString()}마리 표시`;
@@ -586,7 +651,7 @@ function renderGrid() {
 
 function resetFilters() {
   app.query = '';
-  app.typeFilter = '';
+  app.typeFilters = [];
   app.favOnly = false;
   app.caughtOnly = false;
   app.loadedCount = PAGE_SIZE;
@@ -616,6 +681,11 @@ function ownedCardHtml(entry) {
     .map((key) => `${EV_LABELS[key]} ${entry.evs[key]}`)
     .join(' · ');
   const gender = entry.gender ? genderLabel(entry.gender) : '';
+  const flags = [
+    entry.alpha ? `<span class="tag flag-alpha" data-testid="owned-alpha-display">α 우두머리</span>` : '',
+    entry.gmax ? `<span class="tag flag-gmax" data-testid="owned-gmax-display">거다이맥스</span>` : '',
+    entry.shiny ? `<span class="tag flag-shiny" data-testid="owned-shiny-display">✦ 이로치</span>` : '',
+  ].join('');
 
   return `
     <article class="owned-card" data-uid="${esc(entry.uid)}" data-species-id="${entry.speciesId}" data-testid="owned-card">
@@ -630,9 +700,11 @@ function ownedCardHtml(entry) {
           ${entry.level != null ? `<span class="tag" data-testid="owned-level-display">Lv.${entry.level}</span>` : ''}
           ${gender ? `<span class="tag">${esc(gender)}</span>` : ''}
           ${entry.nature ? `<span class="tag">${esc(entry.nature)} 성격</span>` : ''}
+          ${flags}
+          <span class="tag tag-iv" data-testid="owned-iv-display">IV ${esc(ivSummary(entry.ivs))}</span>
         </div>
         ${moves.length ? `<p class="owned-moves">기술: ${esc(moves.join(', '))}</p>` : ''}
-        ${evPairs ? `<p class="owned-meta">노력치: ${esc(evPairs)}</p>` : ''}
+        ${evPairs ? `<p class="owned-meta" data-testid="owned-ev-display">노력치: ${esc(evPairs)} <span class="muted">(합계 ${evTotal(entry.evs)}/${EV_MAX_TOTAL})</span></p>` : ''}
         ${entry.memo ? `<p class="owned-memo" data-testid="owned-memo-display">${esc(entry.memo)}</p>` : ''}
       </div>
       <div class="owned-actions">
@@ -738,6 +810,13 @@ function renderModal({ preserveScroll = false } = {}) {
   }
   document.body.classList.add('modal-open');
   attachImageFallbacks(root);
+  if (app.modal.type === 'owned-form') {
+    const form = document.getElementById('owned-form');
+    if (form) {
+      updateEvTotalUI(form);
+      updateIvSummaryUI(form);
+    }
+  }
   if (preserveScroll) {
     const body = root.querySelector('.modal-body');
     if (body) body.scrollTop = prevScroll;
@@ -846,6 +925,10 @@ function detailModalHtml(id) {
             ${o.level != null ? `<span class="tag">Lv.${o.level}</span>` : ''}
             ${o.gender ? `<span class="tag">${esc(genderLabel(o.gender))}</span>` : ''}
             ${o.nature ? `<span class="tag">${esc(o.nature)} 성격</span>` : ''}
+            ${o.alpha ? '<span class="tag flag-alpha">α 우두머리</span>' : ''}
+            ${o.gmax ? '<span class="tag flag-gmax">거다이맥스</span>' : ''}
+            ${o.shiny ? '<span class="tag flag-shiny">✦ 이로치</span>' : ''}
+            <span class="tag tag-iv">IV ${esc(ivSummary(o.ivs))}</span>
           </span>
           ${o.moves.filter(Boolean).length ? `<span class="owned-moves">기술: ${esc(o.moves.filter(Boolean).join(', '))}</span>` : ''}
           ${o.memo ? `<span class="owned-memo">${esc(o.memo)}</span>` : ''}
@@ -885,6 +968,7 @@ function detailModalHtml(id) {
                 <div><dt>몸무게</dt><dd>${p.weight != null ? `${(p.weight / 10).toFixed(1)} kg` : '-'}</dd></div>
                 <div><dt>기본 경험치</dt><dd>${p.base_experience ?? '-'}</dd></div>
                 <div><dt>종족값 합계</dt><dd data-testid="stats-total">${entry.statsTotal}</dd></div>
+                ${entry.canGmax ? '<div><dt>거다이맥스</dt><dd data-testid="detail-gmax">가능</dd></div>' : ''}
               </dl>
               <div class="owned-summary">
                 <h3>보유 개체 <span class="muted">${ownedEntries.length}</span></h3>
@@ -945,6 +1029,7 @@ function ownedFormModalHtml(modal) {
   const names = meta ? meta.names : getPokemonNames(speciesId, '');
   const location = entry.location || '';
   const title = isEdit ? '보유 포켓몬 수정' : '보유 포켓몬 추가';
+  const canGmax = Boolean(meta?.canGmax);
 
   const genderOpts = GENDERS.map(
     (g) => `<option value="${g.value}" ${entry.gender === g.value ? 'selected' : ''}>${esc(g.label)}</option>`,
@@ -958,14 +1043,35 @@ function ownedFormModalHtml(modal) {
   ).join('');
   const evInputs = EV_KEYS.map(
     (key) =>
-      `<label class="ev-field">${esc(EV_LABELS[key])}<input type="number" name="ev_${key}" min="0" max="252" step="1" inputmode="numeric" value="${entry.evs[key] || 0}" data-testid="ev-${key}" /></label>`,
+      `<label class="ev-field">${esc(EV_LABELS[key])}<input type="number" name="ev_${key}" min="0" max="${EV_MAX_PER_STAT}" step="1" inputmode="numeric" value="${entry.evs[key] || 0}" data-testid="ev-${key}" /></label>`,
+  ).join('');
+  const ivInputs = IV_KEYS.map(
+    (key) =>
+      `<label class="ev-field iv-field">${esc(EV_LABELS[key])}<input type="number" name="iv_${key}" min="0" max="${IV_MAX}" step="1" inputmode="numeric" value="${entry.ivs[key] || 0}" data-testid="iv-${key}" /></label>`,
+  ).join('');
+  const evPresets = EV_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="chip-btn preset" data-action="ev-preset" data-preset="${preset.id}" data-testid="ev-preset-${preset.id}">${esc(preset.label)}</button>`,
+  ).join('');
+  const ivPresets = IV_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="chip-btn preset" data-action="iv-preset" data-preset="${preset.id}" data-testid="iv-preset-${preset.id}">${esc(preset.label)}</button>`,
   ).join('');
   const moveInputs = [0, 1, 2, 3]
     .map(
       (i) =>
-        `<input type="text" name="move_${i + 1}" maxlength="60" value="${esc(entry.moves[i] || '')}" placeholder="기술 ${i + 1}" aria-label="기술 ${i + 1}" data-testid="owned-move-${i + 1}" />`,
+        `<input type="text" name="move_${i + 1}" maxlength="60" list="owned-move-list" value="${esc(entry.moves[i] || '')}" placeholder="기술 ${i + 1}" aria-label="기술 ${i + 1}" data-testid="owned-move-${i + 1}" />`,
     )
     .join('');
+  const moveOptions = meta
+    ? [...new Set(meta.moves)]
+        .map((slug) => moveNames(slug).ko)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'ko'))
+    : [];
+
+  const flagBtn = (flag, label, disabled) =>
+    `<button type="button" class="flag-btn" data-action="toggle-flag" data-flag="${flag}" data-testid="flag-${flag}" aria-pressed="${entry[flag] ? 'true' : 'false'}"${disabled ? ' disabled' : ''}>${label}</button>`;
 
   return `
     <div class="modal-backdrop" data-action="backdrop-close">
@@ -977,7 +1083,7 @@ function ownedFormModalHtml(modal) {
           </div>
           <button type="button" class="btn icon-btn" data-action="close-modal" aria-label="닫기" data-testid="owned-form-close">✕</button>
         </div>
-        <form class="modal-body owned-form" id="owned-form" data-testid="owned-form" data-mode="${modal.mode}" data-uid="${esc(isEdit ? entry.uid : '')}" data-species-id="${speciesId}" data-from-detail="${modal.fromDetail ? '1' : '0'}" novalidate>
+        <form class="modal-body owned-form" id="owned-form" data-testid="owned-form" data-mode="${modal.mode}" data-uid="${esc(isEdit ? entry.uid : '')}" data-species-id="${speciesId}" data-can-gmax="${canGmax ? '1' : '0'}" data-from-detail="${modal.fromDetail ? '1' : '0'}" novalidate>
           <div class="form-grid">
             <label>닉네임
               <input type="text" name="nickname" maxlength="40" value="${esc(entry.nickname)}" placeholder="비워 두면 종 이름 사용" data-testid="owned-nickname" />
@@ -994,19 +1100,42 @@ function ownedFormModalHtml(modal) {
           </div>
 
           <fieldset>
-            <legend>위치 태그</legend>
+            <legend>개체 특성</legend>
+            <div class="flag-row">
+              ${flagBtn('alpha', 'α 우두머리', false)}
+              ${flagBtn('gmax', '거다이맥스', !canGmax)}
+              ${flagBtn('shiny', '✦ 이로치', false)}
+            </div>
+            <input type="hidden" name="alpha" value="${entry.alpha ? '1' : '0'}" />
+            <input type="hidden" name="gmax" value="${entry.gmax ? '1' : '0'}" />
+            <input type="hidden" name="shiny" value="${entry.shiny ? '1' : '0'}" />
+            <p class="hint">${canGmax ? '이 종은 거다이맥스를 쓸 수 있습니다.' : '이 종은 거다이맥스 대상이 아닙니다.'}</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>보관 위치 태그</legend>
             <div class="chip-row" id="location-presets">${locationChips}</div>
             <input type="text" name="location" id="owned-location" maxlength="30" value="${esc(location)}" placeholder="프리셋을 고르거나 직접 입력 (예: 박스 3, 홈)" data-testid="owned-location" aria-label="위치 태그 직접 입력" />
           </fieldset>
 
           <fieldset>
-            <legend>노력치 (0~252)</legend>
+            <legend>노력치 EV <span class="stat-sum" id="ev-total" data-testid="ev-total">0 / ${EV_MAX_TOTAL}</span></legend>
+            <div class="chip-row" data-testid="ev-presets">${evPresets}</div>
             <div class="ev-grid">${evInputs}</div>
+            <p class="hint">스탯당 ${EV_MAX_PER_STAT}까지 · 합계 ${EV_MAX_TOTAL}까지 넣을 수 있습니다.</p>
           </fieldset>
 
           <fieldset>
-            <legend>기술배치 (최대 4)</legend>
+            <legend>개체값 IV <span class="stat-sum" id="iv-summary" data-testid="iv-summary">${esc(ivSummary(entry.ivs))}</span></legend>
+            <div class="chip-row" data-testid="iv-presets">${ivPresets}</div>
+            <div class="ev-grid">${ivInputs}</div>
+            <p class="hint">스탯당 0~${IV_MAX}. 빠른 프리셋으로 6V·5V·0V를 한 번에 넣을 수 있습니다.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>기술 4개</legend>
             <div class="moves-grid">${moveInputs}</div>
+            <datalist id="owned-move-list">${moveOptions.map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist>
           </fieldset>
 
           <label>메모
@@ -1039,6 +1168,68 @@ function updateLocationChipStates() {
   });
 }
 
+function readStatInputs(form, prefix, keys) {
+  const out = {};
+  for (const key of keys) {
+    const raw = String(form.querySelector(`[name="${prefix}${key}"]`)?.value ?? '').trim();
+    out[key] = raw === '' ? 0 : Number(raw);
+  }
+  return out;
+}
+
+function updateEvTotalUI(form) {
+  const el = document.getElementById('ev-total');
+  if (!el) return;
+  const total = EV_KEYS.reduce((sum, key) => sum + (Number(form.querySelector(`[name="ev_${key}"]`)?.value) || 0), 0);
+  el.textContent = `${total} / ${EV_MAX_TOTAL}`;
+  el.classList.toggle('over', total > EV_MAX_TOTAL);
+  el.dataset.total = String(total);
+}
+
+function updateIvSummaryUI(form) {
+  const el = document.getElementById('iv-summary');
+  if (!el) return;
+  const values = IV_KEYS.map((key) => Number(form.querySelector(`[name="iv_${key}"]`)?.value) || 0);
+  const perfect = values.filter((value) => value === IV_MAX).length;
+  el.textContent = `${ivSummary(Object.fromEntries(IV_KEYS.map((key, i) => [key, values[i]])))} · 합계 ${values.reduce((a, b) => a + b, 0)}`;
+  el.dataset.perfect = String(perfect);
+}
+
+function applyEvPreset(form, presetId) {
+  const preset = EV_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return;
+  for (const key of EV_KEYS) {
+    const input = form.querySelector(`[name="ev_${key}"]`);
+    if (input) input.value = String(preset.evs[key] ?? 0);
+  }
+  updateEvTotalUI(form);
+}
+
+function applyIvPreset(form, presetId) {
+  const preset = IV_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return;
+  for (const key of IV_KEYS) {
+    const input = form.querySelector(`[name="iv_${key}"]`);
+    if (input) input.value = String(preset.ivs[key] ?? 0);
+  }
+  updateIvSummaryUI(form);
+}
+
+function toggleOwnedFlag(button) {
+  const flag = button?.dataset.flag;
+  const form = document.getElementById('owned-form');
+  if (!flag || !form) return;
+  const hidden = form.querySelector(`input[type="hidden"][name="${flag}"]`);
+  const next = button.getAttribute('aria-pressed') !== 'true';
+  if (flag === 'gmax' && next && form.dataset.canGmax !== '1') {
+    setOwnedFormError('이 종은 거다이맥스를 쓸 수 없습니다.');
+    return;
+  }
+  button.setAttribute('aria-pressed', next ? 'true' : 'false');
+  button.classList.toggle('active', next);
+  if (hidden) hidden.value = next ? '1' : '0';
+}
+
 function handleOwnedSubmit(event) {
   event.preventDefault();
   const form = event.target;
@@ -1057,15 +1248,42 @@ function handleOwnedSubmit(event) {
   }
 
   const evs = {};
+  let evSum = 0;
   for (const key of EV_KEYS) {
     const raw = String(fd.get(`ev_${key}`) ?? '').trim();
     const n = raw === '' ? 0 : Number(raw);
-    if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > 252) {
-      setOwnedFormError(`노력치(${EV_LABELS[key]})는 0~252 사이의 정수로 입력해 주세요.`);
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > EV_MAX_PER_STAT) {
+      setOwnedFormError(`노력치(${EV_LABELS[key]})는 0~${EV_MAX_PER_STAT} 사이의 정수로 입력해 주세요.`);
       form.querySelector(`[name="ev_${key}"]`)?.focus();
       return;
     }
     evs[key] = n;
+    evSum += n;
+  }
+  if (evSum > EV_MAX_TOTAL) {
+    setOwnedFormError(`노력치 합계는 ${EV_MAX_TOTAL}을 넘을 수 없습니다. (현재 ${evSum})`);
+    updateEvTotalUI(form);
+    return;
+  }
+
+  const ivs = {};
+  for (const key of IV_KEYS) {
+    const raw = String(fd.get(`iv_${key}`) ?? '').trim();
+    const n = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > IV_MAX) {
+      setOwnedFormError(`개체값(${EV_LABELS[key]})은 0~${IV_MAX} 사이의 정수로 입력해 주세요.`);
+      form.querySelector(`[name="iv_${key}"]`)?.focus();
+      return;
+    }
+    ivs[key] = n;
+  }
+
+  const alpha = String(fd.get('alpha') ?? '0') === '1';
+  const gmax = String(fd.get('gmax') ?? '0') === '1';
+  const shiny = String(fd.get('shiny') ?? '0') === '1';
+  if (gmax && form.dataset.canGmax !== '1') {
+    setOwnedFormError('이 종은 거다이맥스를 쓸 수 없습니다.');
+    return;
   }
   setOwnedFormError('');
 
@@ -1081,6 +1299,10 @@ function handleOwnedSubmit(event) {
     gender: String(fd.get('gender') ?? ''),
     nature: String(fd.get('nature') ?? ''),
     evs,
+    ivs,
+    alpha,
+    gmax,
+    shiny,
     moves: [1, 2, 3, 4].map((i) => String(fd.get(`move_${i}`) ?? '').trim().slice(0, 60)),
     memo: String(fd.get('memo') ?? '').trim().slice(0, 500),
   };
@@ -1362,16 +1584,18 @@ function onClick(event) {
     case 'switch-tab': {
       const tab = target.dataset.tab === 'owned' ? 'owned' : 'dex';
       app.tab = tab;
+      try {
+        history.replaceState(null, '', tab === 'owned' ? '#owned' : '#dex');
+      } catch {
+        /* ignore */
+      }
       renderTabs();
       if (tab === 'dex') renderGrid();
       else renderOwned();
       break;
     }
     case 'filter-type': {
-      app.typeFilter = target.dataset.type || '';
-      app.loadedCount = PAGE_SIZE;
-      renderTypeChips();
-      renderGrid();
+      toggleTypeFilter(target.dataset.type || '');
       break;
     }
     case 'clear-search': {
@@ -1447,6 +1671,20 @@ function onClick(event) {
       }
       break;
     }
+    case 'toggle-flag': {
+      toggleOwnedFlag(target);
+      break;
+    }
+    case 'ev-preset': {
+      const form = document.getElementById('owned-form');
+      if (form) applyEvPreset(form, target.dataset.preset);
+      break;
+    }
+    case 'iv-preset': {
+      const form = document.getElementById('owned-form');
+      if (form) applyIvPreset(form, target.dataset.preset);
+      break;
+    }
     case 'toggle-pat': {
       togglePatVisibility();
       break;
@@ -1483,6 +1721,9 @@ function onDocumentInput(event) {
     renderGrid();
   } else if (t.id === 'owned-location') {
     updateLocationChipStates();
+  } else if (t instanceof HTMLInputElement && t.form?.id === 'owned-form') {
+    if (t.name.startsWith('ev_')) updateEvTotalUI(t.form);
+    else if (t.name.startsWith('iv_')) updateIvSummaryUI(t.form);
   }
 }
 
@@ -1523,6 +1764,20 @@ function onKeydown(event) {
 }
 
 // ---------------------------------------------------------------------------
+// PWA
+// ---------------------------------------------------------------------------
+function registerServiceWorker() {
+  // 개발 서버(vite dev)에서는 테스트와 HMR 을 방해하지 않도록 등록하지 않는다.
+  if (!import.meta.env.PROD) return;
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      /* 오프라인 캐시는 없어도 앱은 동작한다. */
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
 // 초기화
 // ---------------------------------------------------------------------------
 function init() {
@@ -1550,6 +1805,11 @@ function init() {
   renderTabs();
   renderSync();
   renderGrid();
+  if (window.location.hash === '#owned') {
+    app.tab = 'owned';
+    renderTabs();
+    renderOwned();
+  }
 
   document.addEventListener('click', onClick);
   document.addEventListener('input', onDocumentInput);
@@ -1561,6 +1821,7 @@ function init() {
 
   void initData();
   void sync.init();
+  registerServiceWorker();
 }
 
 init();

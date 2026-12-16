@@ -135,6 +135,7 @@ copilot-cli.log
 !/ui/web/index.html
 !/ui/web/README.md
 !/ui/web/src/**
+!/ui/web/public/**
 !/ui/web/tests/**
 !/ui/web/scripts/**
 

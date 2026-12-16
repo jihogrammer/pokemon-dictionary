@@ -39,7 +39,7 @@ test('③ 비공개 Gist 생성·자동 디바운스 업로드·다른 기기에
   const errorsA = [];
   pageA.on('pageerror', (err) => errorsA.push(err.message));
   await pageA.goto(BASE_URL);
-  await expect(pageA.getByTestId('result-count')).toContainText('전체 12마리');
+  await expect(pageA.getByTestId('result-count')).toContainText('전체 13마리');
   await expect(pageA.getByTestId('sync-status')).toHaveText('미연결');
 
   // 토큰 없이 지금 동기화 → 설정 안내
@@ -118,7 +118,7 @@ test('③ 비공개 Gist 생성·자동 디바운스 업로드·다른 기기에
   const errorsB = [];
   pageB.on('pageerror', (err) => errorsB.push(err.message));
   await pageB.goto(BASE_URL);
-  await expect(pageB.getByTestId('result-count')).toContainText('전체 12마리');
+  await expect(pageB.getByTestId('result-count')).toContainText('전체 13마리');
   expect(await pageB.evaluate(() => localStorage.getItem('pd:state:v1'))).toBeNull();
 
   await pageB.getByTestId('open-settings').click();
