@@ -258,6 +258,10 @@ pokemon-dictionary/
 │   │   └── formatter.js
 │   ├── package.json
 │   └── README.md
+├── ui/
+│   └── web/               # 정적 웹 UI (Vite, 빌드 산출물 dist/)
+├── shared/
+│   └── form_curation.json # 폼 정책 단일 규칙 (batch 와 ui/web 가 같이 읽는다)
 ├── data/ (gitignored, but generated in CI)
 ├── scripts/
 │   ├── run-batch-local.sh
@@ -266,6 +270,47 @@ pokemon-dictionary/
 ├── .gitignore
 ├── README.md
 └── LICENSE
+```
+
+---
+
+## 6-1. 폼 정책 단일 규칙 (`shared/form_curation.json`)
+
+PokeAPI 는 폼을 별도 엔트리로 내려준다(전체 1,351개). 이 중 Pokémon HOME 에 보관할 수
+있는 모습만 도감에 남기고, 같은 개체를 두 번 세게 되는 엔트리는 기본 종으로 합친다.
+그 규칙을 한 파일에 모아 **Rust batch 와 ui/web 이 같은 파일을 읽는다.**
+
+```jsonc
+{
+  "exclude": [
+    { "id": "mega", "label": "메가진화", "contains": ["-mega"] },
+    { "id": "ride", "label": "라이드 폼", "slugs": ["koraidon-limited-build"] }
+  ],
+  "merge": [
+    { "slug": "pikachu-original-cap", "into": "pikachu", "kind": "form",
+      "formId": "original-cap", "label": "오리지널캡" },
+    { "slug": "greninja-battle-bond", "into": "greninja", "kind": "ability",
+      "ability": "battle-bond", "label": "유대변화" }
+  ],
+  "formNames": { "floette-eternal": "플라엣테 (영원의 꽃)" },
+  "baseNames": { "lycanroc-midday": "루가루암 (한낮의 모습)" }
+}
+```
+
+- **exclude**: `slugs`(정확히) / `suffixes`(`-gmax`) / `contains`(`-mega`) 중 하나로 판정한다.
+  거다이맥스는 종의 속성이므로 빼면서 기본 종에 `canGmax` 플래그를 남긴다.
+- **merge**: `kind: "form"` 은 기본 종의 **폼 선택지**로, `kind: "ability"` 는 **특수 특성**으로
+  남긴다. 모자 피카츄 8종 · 유대변화 개굴닌자 · 마이페이스 암멍이 · 500년 전의 색 마기아나 ·
+  아빠 자루도가 여기에 해당한다.
+- **formNames / baseNames**: 화면에 보여줄 한국어 표기. 값에 영어가 남지 않도록 테스트가 검사한다.
+
+batch 는 이 규칙을 적용한 뒤 `curation` 필드(표시 이름·`canGmax`·폼 선택지·특수 특성)를
+각 엔트리에 붙여 `pokemons.json` 을 만든다. ui/web 은 같은 규칙을 로드 시점에도 적용하므로,
+아직 정리되지 않은 예전 데이터나 방금 수집한 데이터 모두 같은 도감이 된다.
+
+```bash
+cd batch && cargo test                 # 규칙 파싱·필터·병합·한국어 표기 검사
+cd ui/web && npx playwright test       # 화면 정책·한국어 폼명·폼 선택 테스트
 ```
 
 ---

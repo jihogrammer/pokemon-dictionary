@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { BASE_URL, mockPokemonData, createGistStore, mockGistApi } from './helpers.js';
 
-const DEX_TOTAL = 13;
+const DEX_TOTAL = 29;
 
 async function expectNoHorizontalOverflow(page, label) {
   const metrics = await page.evaluate(() => ({
@@ -38,7 +38,7 @@ test('⑥ 390px 아이폰: 가로 넘침 0, JS 에러 0 (도감·상세 바텀�
 
   // 검색 그리드 + 초성 검색
   await page.getByTestId('search-input').fill('ㅍㅋㅊ');
-  await expect(page.getByTestId('pokemon-card')).toHaveCount(2);
+  await expect(page.getByTestId('pokemon-card')).toHaveCount(1);
   await expectNoHorizontalOverflow(page, '초성 검색 결과');
 
   // 타입 2개 필터
@@ -61,7 +61,7 @@ test('⑥ 390px 아이폰: 가로 넘침 0, JS 에러 0 (도감·상세 바텀�
     const body = document.querySelector('[data-testid="detail-modal"] .modal-body');
     if (body) body.scrollTop = body.scrollHeight;
   });
-  await expect(page.getByTestId('moves-list')).toContainText('10만볼트');
+  await expect(page.getByTestId('moves-list')).toContainText('번개펀치');
   await expectNoHorizontalOverflow(page, '상세 스크롤 후');
 
   // 보유 추가 폼 (EV·IV·우두머리·이로치)
@@ -82,7 +82,7 @@ test('⑥ 390px 아이폰: 가로 넘침 0, JS 에러 0 (도감·상세 바텀�
   await expect(page.getByTestId('ev-total')).toHaveText('508 / 510');
   await page.getByTestId('iv-preset-6v').click();
   await expect(page.getByTestId('iv-summary')).toContainText('6V');
-  await page.getByTestId('owned-move-1').fill('10만볼트');
+  await page.getByTestId('owned-move-1').fill('번개펀치');
   await page.getByTestId('owned-memo').fill('390px 화면 테스트');
   await page.getByTestId('owned-save').click();
   await expect(page.getByTestId('detail-modal')).toBeVisible();

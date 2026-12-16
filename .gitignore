@@ -139,6 +139,12 @@ copilot-cli.log
 !/ui/web/tests/**
 !/ui/web/scripts/**
 
+# ==========================
+#  공용 폼 규칙 (batch + ui/web 가 같이 읽는다)
+#  위의 *.json 무시 규칙보다 뒤에 와야 한다.
+# ==========================
+!/shared/form_curation.json
+
 # Web UI 빌드/테스트 산출물
 /ui/web/dist/
 /ui/web/.cache/

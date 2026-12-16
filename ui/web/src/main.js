@@ -158,7 +158,12 @@ function buildIndex(data) {
   return data.map((p) => {
     const id = Number(p.id);
     const slug = p.name || '';
-    const names = getPokemonNames(id, slug);
+    const baseNames = getPokemonNames(id, slug);
+    // 규칙 파일(또는 batch 가 넣은 폼 표기)의 한국어 이름을 화면 이름으로 쓴다.
+    const curatedName = p.curation?.displayName || '';
+    const names = curatedName ? { ...baseNames, ko: curatedName } : baseNames;
+    const formOptions = Array.isArray(p.curation?.forms) ? p.curation.forms : [];
+    const specialAbilities = Array.isArray(p.curation?.abilities) ? p.curation.abilities : [];
     const typeSlugs = typeSlugsOf(p);
     const abilities = (p.abilities || []).map((a) => a?.ability?.name).filter(Boolean);
     const moves = (p.moves || []).map((m) => m?.move?.name).filter(Boolean);
@@ -176,6 +181,9 @@ function buildIndex(data) {
       ...typeTokens,
       ...abilities.map(abilityTokens),
       ...moves.map(moveTokens),
+      // 기본 종으로 합친 폼도 한국어 폼명으로 찾을 수 있게 한다(예: '오리지널캡' → 피카츄).
+      ...formOptions.map((form) => `${form.label || ''} ${form.slug || ''}`),
+      ...specialAbilities.map(abilityTokens),
     ]
       .join(' ')
       .toLowerCase();
@@ -200,7 +208,9 @@ function buildIndex(data) {
       haystack,
       // 초성 검색용: '피카츄' → 'ㅍㅋㅊ'
       initials: choseongHaystack(names.ko, names.en, slug),
-      canGmax: app.gmaxSpecies.has(speciesSlug),
+      canGmax: Boolean(p.curation?.canGmax) || app.gmaxSpecies.has(speciesSlug),
+      formOptions,
+      specialAbilities,
     };
   });
 }
@@ -686,6 +696,8 @@ function ownedCardHtml(entry) {
     entry.gmax ? `<span class="tag flag-gmax" data-testid="owned-gmax-display">거다이맥스</span>` : '',
     entry.shiny ? `<span class="tag flag-shiny" data-testid="owned-shiny-display">✦ 이로치</span>` : '',
   ].join('');
+  const formTag = meta ? formTagOf(entry, meta) : '';
+  const abilityTag = abilityTagOf(entry);
 
   return `
     <article class="owned-card" data-uid="${esc(entry.uid)}" data-species-id="${entry.speciesId}" data-testid="owned-card">
@@ -700,6 +712,8 @@ function ownedCardHtml(entry) {
           ${entry.level != null ? `<span class="tag" data-testid="owned-level-display">Lv.${entry.level}</span>` : ''}
           ${gender ? `<span class="tag">${esc(gender)}</span>` : ''}
           ${entry.nature ? `<span class="tag">${esc(entry.nature)} 성격</span>` : ''}
+          ${formTag}
+          ${abilityTag}
           ${flags}
           <span class="tag tag-iv" data-testid="owned-iv-display">IV ${esc(ivSummary(entry.ivs))}</span>
         </div>
@@ -835,7 +849,7 @@ function renderModal({ preserveScroll = false } = {}) {
 function closeModal() {
   if (!app.modal) return;
   if (app.modal.type === 'owned-form' && app.modal.fromDetail && app.byId.has(app.modal.speciesId)) {
-    app.modal = { type: 'detail', id: app.modal.speciesId };
+    app.modal = { type: 'detail', id: app.modal.speciesId, formId: app.modal.formId || '' };
     renderModal();
     return;
   }
@@ -845,8 +859,42 @@ function closeModal() {
 
 function openDetail(id) {
   if (!app.byId.has(id)) return;
-  app.modal = { type: 'detail', id };
+  app.modal = { type: 'detail', id, formId: '' };
   renderModal();
+}
+
+function formLabelOf(entry, formId) {
+  if (!formId) return '';
+  const found = (entry?.formOptions || []).find((form) => form.id === formId);
+  return found?.label || formId;
+}
+
+function formTagOf(owned, entry, testid = 'owned-form-display') {
+  const label = formLabelOf(entry, owned?.form);
+  return label ? `<span class="tag" data-testid="${testid}">폼 ${esc(label)}</span>` : '';
+}
+
+function abilityTagOf(owned, testid = 'owned-ability-display') {
+  const label = owned?.ability ? abilityNames(owned.ability).ko : '';
+  return label ? `<span class="tag" data-testid="${testid}">특성 ${esc(label)}</span>` : '';
+}
+
+function detailFormSectionHtml(entry) {
+  const forms = entry?.formOptions || [];
+  if (!forms.length) return '';
+  const selected = app.modal?.formId || '';
+  const chip = (id, label, artwork) =>
+    `<button type="button" class="chip-btn form-chip ${selected === id ? 'active' : ''}" data-action="select-detail-form" data-form-id="${esc(id)}" data-testid="detail-form-${esc(id || 'default')}" aria-pressed="${selected === id}">` +
+    `${artwork ? `<img src="${esc(artwork)}" alt="" loading="lazy" />` : ''}${esc(label)}</button>`;
+  return `
+          <section class="detail-section" data-testid="detail-form-section">
+            <h3>폼 <span class="muted">${forms.length}</span></h3>
+            <p class="hint">보유 등록 때 고른 폼이 그대로 기록됩니다.</p>
+            <div class="chip-row" role="group" aria-label="폼 선택">
+              ${chip('', '기본')}
+              ${forms.map((form) => chip(form.id, form.label, form.artwork)).join('')}
+            </div>
+          </section>`;
 }
 
 function detailModalHtml(id) {
@@ -856,7 +904,10 @@ function detailModalHtml(id) {
   const fav = app.state.favorites.includes(id);
   const caught = app.state.caught.includes(id);
   const ownedEntries = app.state.owned.filter((o) => o.speciesId === id);
-  const artwork = artworkOf(p);
+  const formOptions = entry.formOptions || [];
+  const selectedFormId = formOptions.length ? app.modal?.formId || '' : '';
+  const selectedForm = formOptions.find((form) => form.id === selectedFormId) || null;
+  const artwork = selectedForm?.artwork || artworkOf(p);
   const fallback = frontSpriteOf(p);
 
   const stats = (p.stats || []).map((s) => ({
@@ -883,6 +934,13 @@ function detailModalHtml(id) {
     .filter((a) => a.slug)
     .sort((a, b) => Number(a.hidden) - Number(b.hidden))
     .map((a) => `<li data-testid="ability-item"><span>${esc(abilityNames(a.slug).ko)}</span>${a.hidden ? '<span class="tag hidden-tag">숨겨진 특성</span>' : ''}</li>`)
+    .join('');
+
+  // 기본 종으로 합친 특수 특성(개굴닌자 유대변화, 암멍이 마이페이스)은 따로 표시한다.
+  const specialAbilityItems = (entry.specialAbilities || [])
+    .map(
+      (slug) => `<li data-testid="ability-item" data-special="1"><span>${esc(abilityNames(slug).ko)}</span><span class="tag special-tag">특수 특성</span></li>`,
+    )
     .join('');
 
   const methodLabel = {
@@ -925,6 +983,8 @@ function detailModalHtml(id) {
             ${o.level != null ? `<span class="tag">Lv.${o.level}</span>` : ''}
             ${o.gender ? `<span class="tag">${esc(genderLabel(o.gender))}</span>` : ''}
             ${o.nature ? `<span class="tag">${esc(o.nature)} 성격</span>` : ''}
+            ${formTagOf(o, entry)}
+            ${abilityTagOf(o)}
             ${o.alpha ? '<span class="tag flag-alpha">α 우두머리</span>' : ''}
             ${o.gmax ? '<span class="tag flag-gmax">거다이맥스</span>' : ''}
             ${o.shiny ? '<span class="tag flag-shiny">✦ 이로치</span>' : ''}
@@ -949,6 +1009,7 @@ function detailModalHtml(id) {
             <span class="modal-num">${entry.idPadded}</span>
             <h2 id="detail-title">${esc(entry.names.ko)}</h2>
             <p class="muted">${esc(entry.names.en)} · ${esc(entry.names.ja)} · <span class="muted">${esc(entry.slug)}</span></p>
+            ${selectedForm ? `<p class="muted" data-testid="detail-selected-form">선택한 폼: <strong>${esc(selectedForm.label)}</strong></p>` : ''}
           </div>
           <button type="button" class="btn icon-btn" data-action="close-modal" aria-label="상세 닫기" data-testid="detail-close">✕</button>
         </div>
@@ -973,19 +1034,20 @@ function detailModalHtml(id) {
               <div class="owned-summary">
                 <h3>보유 개체 <span class="muted">${ownedEntries.length}</span></h3>
                 <div class="owned-mini-list" data-testid="detail-owned-list">${ownedMini || '<p class="hint">아직 이 포켓몬을 보유 목록에 추가하지 않았습니다.</p>'}</div>
-                <button type="button" class="btn btn-primary" data-action="add-owned" data-id="${id}" data-testid="add-owned">＋ 보유 포켓몬으로 추가</button>
+                <button type="button" class="btn btn-primary" data-action="add-owned" data-id="${id}" data-form-id="${esc(selectedFormId)}" data-testid="add-owned">＋ 보유 포켓몬으로 추가</button>
               </div>
             </div>
           </div>
+
+          ${detailFormSectionHtml(entry)}
 
           <section class="detail-section">
             <h3>종족값</h3>
             <div class="stats-list">${statRows}</div>
           </section>
-
           <section class="detail-section">
-            <h3>특성 <span class="muted">${(p.abilities || []).length}</span></h3>
-            <ul class="ability-list">${abilityItems}</ul>
+            <h3>특성 <span class="muted">${(p.abilities || []).length + (entry.specialAbilities || []).length}</span></h3>
+            <ul class="ability-list">${abilityItems}${specialAbilityItems}</ul>
           </section>
 
           <section class="detail-section">
@@ -998,7 +1060,7 @@ function detailModalHtml(id) {
   `;
 }
 
-function openOwnedForm({ mode, speciesId = null, uid = null, fromDetail = false }) {
+function openOwnedForm({ mode, speciesId = null, uid = null, fromDetail = false, formId = '' }) {
   let entry = null;
   if (mode === 'edit') {
     entry = app.state.owned.find((o) => o.uid === uid);
@@ -1015,6 +1077,7 @@ function openOwnedForm({ mode, speciesId = null, uid = null, fromDetail = false 
     uid: mode === 'edit' ? uid : null,
     speciesId,
     fromDetail,
+    formId,
   };
   renderModal();
 }
@@ -1030,6 +1093,26 @@ function ownedFormModalHtml(modal) {
   const location = entry.location || '';
   const title = isEdit ? '보유 포켓몬 수정' : '보유 포켓몬 추가';
   const canGmax = Boolean(meta?.canGmax);
+  const formOptions = meta?.formOptions || [];
+  const specialAbilities = meta?.specialAbilities || [];
+  const selectedForm = entry.form || modal.formId || '';
+  const selectedAbility = entry.ability || '';
+  const formField = formOptions.length
+    ? `<label>폼
+        <select name="form" data-testid="owned-form-select" aria-label="폼 선택">
+          <option value="">선택 안 함</option>
+          ${formOptions.map((form) => `<option value="${esc(form.id)}" ${selectedForm === form.id ? 'selected' : ''}>${esc(form.label)}</option>`).join('')}
+        </select>
+      </label>`
+    : '';
+  const abilityField = specialAbilities.length
+    ? `<label>특수 특성
+        <select name="ability" data-testid="owned-ability" aria-label="특수 특성 선택">
+          <option value="">선택 안 함</option>
+          ${specialAbilities.map((slug) => `<option value="${esc(slug)}" ${selectedAbility === slug ? 'selected' : ''}>${esc(abilityNames(slug).ko)}</option>`).join('')}
+        </select>
+      </label>`
+    : '';
 
   const genderOpts = GENDERS.map(
     (g) => `<option value="${g.value}" ${entry.gender === g.value ? 'selected' : ''}>${esc(g.label)}</option>`,
@@ -1088,6 +1171,8 @@ function ownedFormModalHtml(modal) {
             <label>닉네임
               <input type="text" name="nickname" maxlength="40" value="${esc(entry.nickname)}" placeholder="비워 두면 종 이름 사용" data-testid="owned-nickname" />
             </label>
+            ${formField}
+            ${abilityField}
             <label>레벨
               <input type="number" name="level" min="1" max="100" step="1" inputmode="numeric" value="${entry.level ?? ''}" placeholder="1~100" data-testid="owned-level" />
             </label>
@@ -1303,6 +1388,8 @@ function handleOwnedSubmit(event) {
     alpha,
     gmax,
     shiny,
+    form: String(fd.get('form') ?? '').slice(0, 40),
+    ability: String(fd.get('ability') ?? '').slice(0, 40),
     moves: [1, 2, 3, 4].map((i) => String(fd.get(`move_${i}`) ?? '').trim().slice(0, 60)),
     memo: String(fd.get('memo') ?? '').trim().slice(0, 500),
   };
@@ -1332,7 +1419,7 @@ function handleOwnedSubmit(event) {
   }
 
   if (fromDetail && app.byId.has(speciesId)) {
-    app.modal = { type: 'detail', id: speciesId };
+    app.modal = { type: 'detail', id: speciesId, formId: String(fd.get('form') ?? '') };
     renderModal();
   } else {
     app.modal = null;
@@ -1648,7 +1735,19 @@ function onClick(event) {
       break;
     }
     case 'add-owned': {
-      openOwnedForm({ mode: 'add', speciesId: Number(target.dataset.id), fromDetail: true });
+      openOwnedForm({
+        mode: 'add',
+        speciesId: Number(target.dataset.id),
+        fromDetail: true,
+        formId: target.dataset.formId || '',
+      });
+      break;
+    }
+    case 'select-detail-form': {
+      if (app.modal?.type === 'detail') {
+        app.modal = { ...app.modal, formId: target.dataset.formId || '' };
+        renderModal({ preserveScroll: true });
+      }
       break;
     }
     case 'edit-owned': {

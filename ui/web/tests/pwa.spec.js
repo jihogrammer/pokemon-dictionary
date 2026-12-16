@@ -9,7 +9,7 @@ function pngSize(buffer) {
 test('⑨ PWA: manifest·아이콘·서비스 워커가 배포 경로에서 200으로 응답한다', async ({ page, request }) => {
   await mockPokemonData(page.context());
   await page.goto('/');
-  await expect(page.getByTestId('result-count')).toContainText('전체 13마리');
+  await expect(page.getByTestId('result-count')).toContainText('전체 29마리');
 
   // manifest
   const manifestRes = await request.get('/manifest.webmanifest');
@@ -96,15 +96,22 @@ test('⑩ HOME 폼 정책: 메가·거다이맥스·토템·코스프레는 빠�
     });
   });
   await page.goto('/');
-  await expect(page.getByTestId('result-count')).toContainText('전체 10마리');
+  // 19개 중 9개(메가·G-Max·코스프레·파트너·토템·무한맥스·배틀폼·메테노 코어)를 빼고
+  // 모자 피카츄 1개를 피카츄로 합치면 9마리다.
+  await expect(page.getByTestId('result-count')).toContainText('전체 9마리');
   await expect(page.getByTestId('data-source')).toContainText('HOME 폼 9개 제외');
 
-  for (const id of [6, 25, 26, 133, 386, 778, 10094, 10001, 10091, 10130]) {
+  for (const id of [6, 25, 26, 133, 386, 778, 10001, 10091, 10130]) {
     await expect(page.locator(`[data-testid="pokemon-card"][data-id="${id}"]`)).toBeVisible();
   }
-  for (const id of [10196, 10034, 10085, 10158, 10159, 10153, 10190, 10143, 10136]) {
+  for (const id of [10196, 10034, 10085, 10158, 10159, 10153, 10190, 10143, 10136, 10094]) {
     await expect(page.locator(`[data-testid="pokemon-card"][data-id="${id}"]`)).toHaveCount(0);
   }
+
+  // 모자 피카츄는 피카츄의 폼 선택지로 들어간다
+  await page.locator('[data-testid="pokemon-card"][data-id="25"] .card-hit').click();
+  await expect(page.getByTestId('detail-form-original-cap')).toBeVisible();
+  await page.getByTestId('detail-close').click();
 
   // 거다이맥스는 종(charizard)의 플래그로 남는다
   await page.locator('[data-testid="pokemon-card"][data-id="6"] .card-hit').click();
