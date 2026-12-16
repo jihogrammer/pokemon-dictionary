@@ -7,7 +7,7 @@ export const STORAGE_KEYS = {
   theme: 'pd:theme',
 };
 
-export const LOCATION_PRESETS = ['HOME', 'S/V', 'Z-A', 'GO'];
+export const LOCATION_PRESETS = ['HOME', 'S/V', 'Z-A', 'GO', '챔피언스'];
 
 export const GENDERS = [
   { value: '', label: '선택 안 함' },
@@ -26,6 +26,12 @@ export const NATURES = [
 
 export const EV_KEYS = ['hp', 'attack', 'defense', 'specialAttack', 'specialDefense', 'speed'];
 
+// 개체값(IV)도 노력치와 같은 6스탯을 쓴다. 값 범위만 0~31 로 다르다.
+export const IV_KEYS = EV_KEYS;
+export const IV_MAX = 31;
+export const EV_MAX_PER_STAT = 252;
+export const EV_MAX_TOTAL = 510;
+
 export const EV_LABELS = {
   hp: 'HP',
   attack: '공격',
@@ -34,6 +40,69 @@ export const EV_LABELS = {
   specialDefense: '특수방어',
   speed: '스피드',
 };
+
+/** 자주 쓰는 노력치 배분 프리셋 (합계 508 이내) */
+export const EV_PRESETS = [
+  {
+    id: 'physical',
+    label: '물리 어태커',
+    evs: { hp: 4, attack: 252, defense: 0, specialAttack: 0, specialDefense: 0, speed: 252 },
+  },
+  {
+    id: 'special',
+    label: '특수 어태커',
+    evs: { hp: 4, attack: 0, defense: 0, specialAttack: 252, specialDefense: 0, speed: 252 },
+  },
+  {
+    id: 'bulky-physical',
+    label: '내구 물리',
+    evs: { hp: 252, attack: 252, defense: 4, specialAttack: 0, specialDefense: 0, speed: 0 },
+  },
+  {
+    id: 'bulky-special',
+    label: '내구 특수',
+    evs: { hp: 252, attack: 0, defense: 4, specialAttack: 252, specialDefense: 0, speed: 0 },
+  },
+  {
+    id: 'tank',
+    label: '내구 (HB)',
+    evs: { hp: 252, attack: 0, defense: 252, specialAttack: 0, specialDefense: 4, speed: 0 },
+  },
+];
+
+/** 개체값 빠른 프리셋: 6V · 5V(특공0/공격0) · 4V · 0V */
+export const IV_PRESETS = [
+  { id: '6v', label: '6V', ivs: { hp: 31, attack: 31, defense: 31, specialAttack: 31, specialDefense: 31, speed: 31 } },
+  {
+    id: '5v-spa0',
+    label: '5V · 특공0',
+    ivs: { hp: 31, attack: 31, defense: 31, specialAttack: 0, specialDefense: 31, speed: 31 },
+  },
+  {
+    id: '5v-atk0',
+    label: '5V · 공격0',
+    ivs: { hp: 31, attack: 0, defense: 31, specialAttack: 31, specialDefense: 31, speed: 31 },
+  },
+  {
+    id: '4v',
+    label: '4V',
+    ivs: { hp: 31, attack: 0, defense: 31, specialAttack: 0, specialDefense: 31, speed: 31 },
+  },
+  { id: '0v', label: '0V', ivs: { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 } },
+];
+
+export function evTotal(evs) {
+  return EV_KEYS.reduce((sum, key) => sum + (Number(evs?.[key]) || 0), 0);
+}
+
+/** '6V' 처럼 개체값을 짧게 표기한다. */
+export function ivSummary(ivs) {
+  const values = IV_KEYS.map((key) => Number(ivs?.[key]) || 0);
+  const perfect = values.filter((value) => value === IV_MAX).length;
+  if (perfect === 6) return '6V';
+  if (perfect > 0) return `${perfect}V`;
+  return '0V';
+}
 
 export function storageGet(key) {
   try {
@@ -81,8 +150,22 @@ function clampInt(value, min, max, fallback = 0) {
 function normalizeEvs(evs) {
   const source = evs && typeof evs === 'object' ? evs : {};
   const out = {};
-  for (const key of EV_KEYS) out[key] = clampInt(source[key], 0, 252, 0);
+  for (const key of EV_KEYS) out[key] = clampInt(source[key], 0, EV_MAX_PER_STAT, 0);
   return out;
+}
+
+function normalizeIvs(ivs) {
+  const source = ivs && typeof ivs === 'object' ? ivs : {};
+  const out = {};
+  for (const key of IV_KEYS) out[key] = clampInt(source[key], 0, IV_MAX, 0);
+  return out;
+}
+
+function toBool(value) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
+  if (typeof value === 'string') return value === 'true' || value === '1';
+  return false;
 }
 
 function normalizeMoves(moves) {
@@ -105,6 +188,10 @@ export function normalizeOwnedEntry(raw) {
     gender,
     nature: String(entry.nature ?? '').slice(0, 20),
     evs: normalizeEvs(entry.evs),
+    ivs: normalizeIvs(entry.ivs),
+    alpha: toBool(entry.alpha),
+    gmax: toBool(entry.gmax),
+    shiny: toBool(entry.shiny),
     moves: normalizeMoves(entry.moves),
     memo: String(entry.memo ?? '').slice(0, 500),
     updatedAt: typeof entry.updatedAt === 'string' && entry.updatedAt ? entry.updatedAt : new Date().toISOString(),
@@ -188,6 +275,10 @@ function canonicalOwned(entry) {
     entry.gender,
     entry.nature,
     ...EV_KEYS.map((k) => entry.evs?.[k] ?? 0),
+    ...IV_KEYS.map((k) => entry.ivs?.[k] ?? 0),
+    entry.alpha ? '1' : '0',
+    entry.gmax ? '1' : '0',
+    entry.shiny ? '1' : '0',
     ...normalizeMoves(entry.moves),
     entry.memo,
   ].join('\u0001');

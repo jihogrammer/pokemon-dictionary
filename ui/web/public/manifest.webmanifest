@@ -1,0 +1,42 @@
+{
+  "name": "포켓몬 도감 · Pokémon Dictionary",
+  "short_name": "포켓몬 도감",
+  "description": "포켓몬 도감 검색과 보유 포켓몬(EV·IV·우두머리·거다이맥스) 관리, GitHub Gist 동기화",
+  "lang": "ko-KR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f5fa",
+  "theme_color": "#d9372b",
+  "categories": ["entertainment", "utilities", "reference"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "내 포켓몬",
+      "short_name": "보유",
+      "url": "./#owned"
+    }
+  ]
+}
