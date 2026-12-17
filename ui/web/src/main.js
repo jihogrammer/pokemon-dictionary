@@ -591,6 +591,8 @@ function attachImageFallbacks(container) {
     if (img.dataset.fallbackBound === '1') return;
     img.dataset.fallbackBound = '1';
     const applyFallback = () => {
+      // 창 밖으로 나가 해제 중인(문서에 없는) 카드의 이미지는 폴백을 시작하지 않는다.
+      if (!img.isConnected) return;
       const fallback = img.dataset.fallback;
       if (fallback && img.dataset.fallbackTried !== '1' && img.src !== fallback) {
         img.dataset.fallbackTried = '1';
