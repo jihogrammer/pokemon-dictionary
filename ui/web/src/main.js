@@ -115,6 +115,42 @@ function statsTotalOf(pokemon) {
   return (pokemon?.stats || []).reduce((sum, s) => sum + (Number(s?.base_stat) || 0), 0);
 }
 
+// 기술 습득 정보는 두 형태를 모두 읽는다.
+//  - 새 배포 데이터: { move: { name }, learn: { level, methods: ['level-up', ...] } }
+//  - 예전 배포 데이터·예전 캐시: { move: { name }, version_group_details: [ ... ] }
+const METHOD_ORDER = ['machine', 'egg', 'tutor', 'level-up', 'other'];
+const METHOD_LABELS = {
+  'level-up': '레벨',
+  machine: '기술머신',
+  egg: '알',
+  tutor: '가르침',
+  other: '기타',
+};
+
+function methodLabelOf(method) {
+  return METHOD_LABELS[method] || method;
+}
+
+function moveLearnInfo(moveEntry) {
+  const learn = moveEntry?.learn;
+  if (learn && (Array.isArray(learn.methods) || Number.isFinite(Number(learn.level)))) {
+    return {
+      level: Number(learn.level) || 0,
+      methods: Array.isArray(learn.methods) ? learn.methods.filter(Boolean) : [],
+    };
+  }
+  const details = Array.isArray(moveEntry?.version_group_details) ? moveEntry.version_group_details : [];
+  let level = 0;
+  const methods = [];
+  for (const d of details) {
+    const method = d?.move_learn_method?.name;
+    if (method && !methods.includes(method)) methods.push(method);
+    const lvl = Number(d?.level_learned_at) || 0;
+    if (lvl > 0 && (level === 0 || lvl < level)) level = lvl;
+  }
+  return { level, methods };
+}
+
 function typeBadgeHtml(slug) {
   const safe = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy', 'unknown', 'stellar'].includes(slug)
     ? slug
@@ -943,29 +979,15 @@ function detailModalHtml(id) {
     )
     .join('');
 
-  const methodLabel = {
-    level: '레벨',
-    machine: '기술머신',
-    egg: '알',
-    tutor: '가르침',
-  };
   const moveRows = (p.moves || [])
     .map((m) => {
       const slug = m?.move?.name;
       if (!slug) return null;
-      const details = Array.isArray(m.version_group_details) ? m.version_group_details : [];
-      let minLevel = null;
-      const methods = new Set();
-      for (const d of details) {
-        const method = d?.move_learn_method?.name;
-        if (method) methods.add(method);
-        const lvl = Number(d?.level_learned_at) || 0;
-        if (lvl > 0 && (minLevel === null || lvl < minLevel)) minLevel = lvl;
-      }
+      const { level: minLevel, methods } = moveLearnInfo(m);
       const parts = [];
-      if (minLevel !== null) parts.push(`Lv.${minLevel}`);
-      for (const mKey of ['machine', 'egg', 'tutor', 'level']) {
-        if (methods.has(mKey) && !(mKey === 'level' && minLevel !== null)) parts.push(methodLabel[mKey]);
+      if (minLevel > 0) parts.push(`Lv.${minLevel}`);
+      for (const mKey of METHOD_ORDER) {
+        if (methods.includes(mKey) && !(mKey === 'level-up' && minLevel > 0)) parts.push(methodLabelOf(mKey));
       }
       const meta = parts.join(' · ');
       return `<div class="move-row" data-move="${esc(slug)}"><span class="move-name">${esc(moveNames(slug).ko)}</span><span class="move-meta">${esc(meta)}</span></div>`;

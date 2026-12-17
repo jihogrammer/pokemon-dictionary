@@ -308,6 +308,12 @@ batch 는 이 규칙을 적용한 뒤 `curation` 필드(표시 이름·`canGmax`
 각 엔트리에 붙여 `pokemons.json` 을 만든다. ui/web 은 같은 규칙을 로드 시점에도 적용하므로,
 아직 정리되지 않은 예전 데이터나 방금 수집한 데이터 모두 같은 도감이 된다.
 
+파일은 PokeAPI 응답을 그대로 옮기지 않고 화면이 쓰는 값만 담는다(`batch/src/model/web.rs`).
+`moves[].version_group_details`(전체 66만 건)를 그대로 담으면 JSON 이 264MB 가 되어
+iPhone Safari 가 메모리 부족으로 탭을 죽이고 "문제가 반복되어 이 웹페이지가 다시 로드되었습니다"
+가 반복된다. 지금은 기술 습득 정보를 `learn = { level, methods[] }` 한 줄로 접어 약 8MB
+(gzip 0.46MB)로 내보낸다.
+
 ```bash
 cd batch && cargo test                 # 규칙 파싱·필터·병합·한국어 표기 검사
 cd ui/web && npx playwright test       # 화면 정책·한국어 폼명·폼 선택 테스트

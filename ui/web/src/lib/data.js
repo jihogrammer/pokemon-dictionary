@@ -1,8 +1,14 @@
-import { decompressGzip, UnsupportedGzipError } from './gzip.js';
-import { getDataCache, putDataCache } from './db.js';
+import { decompressGzip, UnsupportedGzipError, PayloadTooLargeError } from './gzip.js';
+import { getDataCache, putDataCache, clearDataCache } from './db.js';
 
 const GZ_NAME = 'data/pokemons.json.gz';
 const JSON_NAME = 'data/pokemons.json';
+
+/**
+ * 배포 데이터 형태 버전. batch 가 만드는 파일과 맞춰 올린다.
+ * 이 값이 다른 캐시(예전 250MB 상세 데이터)는 쓰지 않고 버린다.
+ */
+export const DATA_SCHEMA = 2;
 
 function resolveDataUrl(name) {
   // 상대 경로(base: './')라서 GitHub Pages 하위 경로와 루트 도메인 모두에서 동작한다.
@@ -24,6 +30,11 @@ async function decodePayload(buffer) {
   try {
     return await decompressGzip(buffer);
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      throw new Error(
+        '도감 데이터가 예상보다 커서 이 기기에서 열지 못했습니다. (메모리 보호를 위해 중단했습니다) 새로 배포된 데이터를 받을 때까지 잠시 후 다시 시도해 주세요.',
+      );
+    }
     if (err instanceof UnsupportedGzipError) {
       // 구형 브라우저 폴백: 같은 경로에 비압축 JSON이 있으면 사용한다.
       let res;
@@ -81,15 +92,19 @@ export async function fetchPokemonData(cached = null) {
   } catch {
     throw new Error('포켓몬 데이터 형식이 올바르지 않습니다.');
   }
+  const etag = res.headers.get('etag') || '';
+  const lastModified = res.headers.get('last-modified') || '';
+  const version =
+    etag || lastModified || (Array.isArray(data) ? simpleSignature(text, buffer.byteLength, data.length) : '');
+  // 파싱이 끝나면 원본 문자열은 붙잡지 않는다. (iOS 메모리 보호)
+  text = '';
   if (!Array.isArray(data) || data.length === 0) {
     throw new Error('포켓몬 데이터가 비어 있습니다.');
   }
 
-  const etag = res.headers.get('etag') || '';
-  const lastModified = res.headers.get('last-modified') || '';
-  const version = etag || lastModified || simpleSignature(text, buffer.byteLength, data.length);
   const record = {
     key: 'pokemons',
+    schema: DATA_SCHEMA,
     etag,
     lastModified,
     version,
@@ -108,7 +123,13 @@ export async function fetchPokemonData(cached = null) {
  * source: 'loading' | 'network' | 'cache' | 'cached-offline'
  */
 export async function loadPokemonData(onUpdate) {
-  const cached = await getDataCache();
+  let cached = await getDataCache();
+  // 예전 배포의 거대한 상세 데이터(약 250MB)는 iOS Safari 탭을 죽인다.
+  // 형태 버전이 다르면 기기에 남아 있어도 쓰지 않고 지운다.
+  if (cached && cached.schema !== DATA_SCHEMA) {
+    await clearDataCache();
+    cached = null;
+  }
   if (cached?.data?.length) {
     onUpdate({
       status: 'ok',
