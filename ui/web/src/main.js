@@ -602,7 +602,9 @@ function attachImageFallbacks(container) {
       img.style.visibility = 'hidden';
     };
     img.addEventListener('error', applyFallback);
-    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+    // 템플릿에서 막 만든(아직 문서에 붙기 전) 이미지는 complete=true·naturalWidth=0 이라
+    // 문서에 붙은 이미지만 즉시 검사한다.
+    if (img.isConnected && img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
       applyFallback();
     }
   });
@@ -838,8 +840,6 @@ function renderGridWindow({ reset = false } = {}) {
     cards.set(idx, node);
     created.push({ idx, node });
   }
-  for (const { node } of created) attachImageFallbacks(node);
-
   const topHeight = startRow > 0 ? startRow * view.stride - view.gap : 0;
   const bottomRows = totalRows - endRow;
   const bottomHeight = bottomRows > 0 ? bottomRows * view.stride - view.gap : 0;
@@ -864,6 +864,9 @@ function renderGridWindow({ reset = false } = {}) {
 
   if (topSpacer && grid.firstElementChild !== topSpacer) grid.prepend(topSpacer);
   if (bottomSpacer && grid.lastElementChild !== bottomSpacer) grid.appendChild(bottomSpacer);
+
+  // 이미지를 문서에 붙인 뒤에 오류 폴백을 연결한다(붙기 전에는 complete/naturalWidth 가 미확정).
+  for (const { node } of created) attachImageFallbacks(node);
 
   view.startRow = startRow;
   view.endRow = endRow;

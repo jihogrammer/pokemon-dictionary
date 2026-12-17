@@ -92,6 +92,11 @@ test('⑪ 390px 아이폰: 더 보기 버튼 없이 무한 스크롤 — 끝까�
   await expect(page.getByTestId('load-more')).toHaveCount(0);
   await expect(page.locator('button', { hasText: '더 보기' })).toHaveCount(0);
   await expect(page.getByTestId('pokemon-card')).not.toHaveCount(0);
+  // 카드 이미지는 공식 일러스트를 그대로 쓴다(문서에 붙기 전 complete/naturalWidth 검사로 스프라이트 폴백이 되지 않는다).
+  await expect(page.locator('[data-testid="pokemon-card"][data-id="1"] img')).toHaveAttribute(
+    'src',
+    /official-artwork\/1\.png$/,
+  );
 
   const initial = await gridSnapshot(page);
   // 처음부터 전부 그리지 않는다(작은 화면 + 큰 목록 = 창 주변만).
@@ -162,6 +167,10 @@ test('⑪ 390px 아이폰: 더 보기 버튼 없이 무한 스크롤 — 끝까�
   expect(top.firstId).toBe('1');
   expect(top.cards).toBeLessThanOrEqual(30);
   expect(top.domNodes).toBeLessThan(500);
+  await expect(page.locator('[data-testid="pokemon-card"][data-id="1"] img')).toHaveAttribute(
+    'src',
+    /official-artwork\/1\.png$/,
+  );
 
   expect(errors).toEqual([]);
   await context.close();
