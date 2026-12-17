@@ -154,6 +154,10 @@ test('⑭ 상세 모달 사이즈 마커: 미기록 → 잡음 → 이로치 →
   await page.getByTestId('size-s').click();
   await expect.poll(async () => stateSizes(await evalLocalState(page))).toEqual({ 25: { xl: 1, alpha: 1, s: 2 } });
   await expect(page.locator('[data-testid="card-sizes-25"] .sz-mark[data-size="s"]')).toHaveClass(/\bsh\b/);
+  // 이로치 ★ 는 칩 위로 솟아오르므로 마커 줄이 그것을 자르지 않아야 한다.
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="card-sizes-25"]')).overflow),
+  ).toBe('visible');
   await page.getByTestId('detail-close').click();
 
   expect(errors).toEqual([]);

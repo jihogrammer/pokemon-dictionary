@@ -749,8 +749,9 @@ textarea:focus {
   align-items: center;
   gap: 3px;
   margin-top: 6px;
+  /* 높이 고정이 카드 높이(가상화 행)를 지킨다. 이로치 ★ 는 칩 위로 살짝 솟아야 해서 overflow 는 열어 둔다. */
   height: 15px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .sz-mark {
