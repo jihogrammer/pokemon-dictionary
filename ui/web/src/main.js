@@ -23,6 +23,13 @@ import {
   IV_PRESETS,
   evTotal,
   ivSummary,
+  SIZE_KEYS,
+  SIZE_LABELS,
+  SIZE_NAMES,
+  nextSizeState,
+  sizeMarksOf,
+  sizeCountOf,
+  sizeSpeciesCount,
   storageGet,
   storageSet,
   storageRemove,
@@ -59,6 +66,7 @@ const app = {
   sort: 'id-asc',
   favOnly: false,
   caughtOnly: false,
+  sizeFilter: '',
   tab: 'dex',
   state: loadLocalState(),
   theme: 'light',
@@ -275,10 +283,17 @@ function getFilteredEntries() {
     });
 
   const typeFilters = app.typeFilters;
+  const sizeFilter = app.sizeFilter;
   const filtered = app.index.filter((entry) => {
     if (typeFilters.length && !typeFilters.every((slug) => entry.typeSlugs.includes(slug))) return false;
     if (app.favOnly && !fav.has(entry.id)) return false;
     if (app.caughtOnly && !caught.has(entry.id)) return false;
+    // 사이즈 필터: 'any' 는 아무 크기나 기록된 종, 그 외에는 그 크기가 기록된 종
+    if (sizeFilter === 'any') {
+      if (sizeCountOf(app.state, entry.id) === 0) return false;
+    } else if (sizeFilter) {
+      if (!sizeMarksOf(app.state, entry.id)[sizeFilter]) return false;
+    }
     for (const token of tokens) {
       if (token.num !== null) {
         if (entry.id !== token.num) return false;
@@ -377,6 +392,11 @@ function renderShell() {
           <div class="filter-row">
             <label class="check-chip"><input type="checkbox" id="fav-only" data-testid="fav-only" /> ★ 즐겨찾기만</label>
             <label class="check-chip"><input type="checkbox" id="caught-only" data-testid="caught-only" /> ✓ 수집 체크만</label>
+            <select id="size-filter" data-testid="size-filter" aria-label="사이즈 필터">
+              <option value="">📏 사이즈 전체</option>
+              <option value="any">📏 기록 있음</option>
+              ${SIZE_KEYS.map((key) => `<option value="${key}">📏 ${SIZE_LABELS[key]} · ${SIZE_NAMES[key]}</option>`).join('')}
+            </select>
             <span class="data-source" id="data-source" data-testid="data-source" data-source="loading">데이터 불러오는 중…</span>
           </div>
         </div>
@@ -583,8 +603,29 @@ async function initData() {
 }
 
 // ---------------------------------------------------------------------------
-// 도감 그리드
+// 도감 그리드 — 사이즈 마커 (Z-A 미니앱과 같은 6가지 크기 · 0 미기록 / 1 잡음 / 2 이로치)
 // ---------------------------------------------------------------------------
+/** 카드 위의 작은 마커. 항상 6칸을 그려 두어 카드 높이가 상태에 따라 달라지지 않는다. */
+function sizeChipsHtml(id) {
+  const marks = sizeMarksOf(app.state, id);
+  return SIZE_KEYS.map((key) => {
+    const state = marks[key] || 0;
+    return `<i class="sz-mark sz-${key}${state === 1 ? ' on' : ''}${state === 2 ? ' sh' : ''}" data-size="${key}">${SIZE_LABELS[key]}</i>`;
+  }).join('');
+}
+
+/** 사이즈 상태가 바뀌었을 때 카드 DOM(이미지 포함)을 다시 만들지 않고 마커만 제자리에서 갱신한다. */
+function updateCardSizes(node, id) {
+  const row = node.querySelector('.card-sizes');
+  if (!row) return;
+  const marks = sizeMarksOf(app.state, id);
+  row.querySelectorAll('.sz-mark').forEach((mark) => {
+    const state = marks[mark.dataset.size] || 0;
+    mark.classList.toggle('on', state === 1);
+    mark.classList.toggle('sh', state === 2);
+  });
+}
+
 function attachImageFallbacks(container) {
   if (!container) return;
   container.querySelectorAll('img[data-fallback]').forEach((img) => {
@@ -630,6 +671,7 @@ function cardHtml(entry, ownedCounts) {
           <strong class="card-name">${esc(entry.names.ko)}</strong>
           <span class="card-sub">${esc(entry.names.en)}</span>
           <span class="card-types">${entry.typeSlugs.map(typeBadgeHtml).join('')}</span>
+          <span class="card-sizes" data-testid="card-sizes-${id}" aria-hidden="true">${sizeChipsHtml(id)}</span>
         </div>
       </button>
       <div class="card-tools">
@@ -696,6 +738,7 @@ function updateCardState(node, entry) {
   } else if (badge) {
     badge.remove();
   }
+  updateCardSizes(node, id);
 }
 
 // ---------------------------------------------------------------------------
@@ -909,7 +952,8 @@ function renderGrid() {
   if (!grid || !meta || !empty) return;
 
   if (summary) {
-    summary.textContent = `즐겨찾기 ${app.state.favorites.length} · 수집 ${app.state.caught.length} · 보유 ${app.state.owned.length}`;
+    const sizeSpecies = sizeSpeciesCount(app.state);
+    summary.textContent = `즐겨찾기 ${app.state.favorites.length} · 수집 ${app.state.caught.length} · 보유 ${app.state.owned.length}${sizeSpecies ? ` · 사이즈 ${sizeSpecies}` : ''}`;
   }
 
   if (app.dataStatus === 'loading') {
@@ -929,7 +973,7 @@ function renderGrid() {
 
   const filtered = getFilteredEntries();
   const total = app.index.length;
-  const isFiltered = Boolean(app.query.trim() || app.typeFilters.length || app.favOnly || app.caughtOnly);
+  const isFiltered = Boolean(app.query.trim() || app.typeFilters.length || app.favOnly || app.caughtOnly || app.sizeFilter);
   const virtual = filtered.length > VIRTUAL_THRESHOLD;
   app.filtered = filtered;
   app.ownedCounts = collectOwnedCounts();
@@ -1001,6 +1045,7 @@ function resetFilters() {
   app.typeFilters = [];
   app.favOnly = false;
   app.caughtOnly = false;
+  app.sizeFilter = '';
   const search = document.getElementById('search-input');
   if (search) search.value = '';
   const clear = document.querySelector('.clear-btn');
@@ -1009,6 +1054,8 @@ function resetFilters() {
   if (fav) fav.checked = false;
   const caught = document.getElementById('caught-only');
   if (caught) caught.checked = false;
+  const sizeFilter = document.getElementById('size-filter');
+  if (sizeFilter) sizeFilter.value = '';
   renderTypeChips();
   renderGrid();
 }
@@ -1125,6 +1172,30 @@ function toggleCaught(id) {
   commitState({ ...app.state, caught: [...set].sort((a, b) => a - b) });
 }
 
+/**
+ * 사이즈 마커 토글: 미기록 → 잡음 → 이로치 → 미기록.
+ * 기록이 하나도 남지 않은 종은 상태에서 지워 Gist 파일을 가볍게 유지한다.
+ */
+function toggleSize(id, size) {
+  const sizes = { ...(app.state.sizes || {}) };
+  const marks = { ...sizeMarksOf(app.state, id) };
+  const next = nextSizeState(marks[size] || 0);
+  if (next === 0) delete marks[size];
+  else marks[size] = next;
+  if (Object.keys(marks).length) sizes[id] = marks;
+  else delete sizes[id];
+  commitState({ ...app.state, sizes });
+  // 다시 그려진 모달에서 방금 누른 버튼으로 포커스를 돌려준다(키보드 사용자).
+  const again = document.querySelector(`[data-testid="size-${size}"]`);
+  if (again && (document.activeElement === document.body || document.activeElement === null)) {
+    try {
+      again.focus({ preventScroll: true });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 function deleteOwned(uid) {
   const entry = app.state.owned.find((o) => o.uid === uid);
   if (!entry) return;
@@ -1230,6 +1301,27 @@ function detailFormSectionHtml(entry) {
               ${chip('', '기본')}
               ${forms.map((form) => chip(form.id, form.label, form.artwork)).join('')}
             </div>
+          </section>`;
+}
+
+function detailSizeSectionHtml(entry) {
+  const id = entry.id;
+  const marks = sizeMarksOf(app.state, id);
+  const done = sizeCountOf(app.state, id);
+  const buttons = SIZE_KEYS.map((key) => {
+    const state = marks[key] || 0;
+    const cls = ['size-btn', `sz-${key}`, state === 1 ? 'on' : '', state === 2 ? 'sh' : ''].filter(Boolean).join(' ');
+    const stateLabel = state === 0 ? SIZE_NAMES[key] : state === 1 ? '잡음' : '이로치 ★';
+    return (
+      `<button type="button" class="${cls}" data-action="toggle-size" data-id="${id}" data-size="${key}" data-testid="size-${key}" aria-pressed="${state ? 'true' : 'false'}" aria-label="${SIZE_LABELS[key]} ${SIZE_NAMES[key]} · ${state === 0 ? '미기록' : state === 1 ? '잡음' : '이로치'}">` +
+      `<b>${SIZE_LABELS[key]}</b><em>${stateLabel}</em></button>`
+    );
+  }).join('');
+  return `
+          <section class="detail-section" data-testid="detail-size-section">
+            <h3>사이즈 <span class="muted" data-testid="size-count">${done}/6</span></h3>
+            <p class="hint">한 번 잡음 · 두 번 이로치 ★ · 세 번 해제 — 크기마다 따로 기록됩니다.</p>
+            <div class="size-grid" role="group" aria-label="사이즈 마커">${buttons}</div>
           </section>`;
 }
 
@@ -1346,6 +1438,7 @@ function detailModalHtml(id) {
                 <button type="button" class="btn ${fav ? 'btn-accent' : ''}" data-action="toggle-favorite" data-id="${id}" data-testid="detail-fav" aria-pressed="${fav}">${fav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기'}</button>
                 <button type="button" class="btn ${caught ? 'btn-accent' : ''}" data-action="toggle-caught" data-id="${id}" data-testid="detail-caught" aria-pressed="${caught}">${caught ? '✓ 수집 체크됨' : '○ 수집 체크'}</button>
               </div>
+              ${detailSizeSectionHtml(entry)}
               <dl class="facts">
                 <div><dt>키</dt><dd>${p.height != null ? `${(p.height / 10).toFixed(1)} m` : '-'}</dd></div>
                 <div><dt>몸무게</dt><dd>${p.weight != null ? `${(p.weight / 10).toFixed(1)} kg` : '-'}</dd></div>
@@ -2034,6 +2127,12 @@ function onClick(event) {
       toggleCaught(Number(target.dataset.id));
       break;
     }
+    case 'toggle-size': {
+      const id = Number(target.dataset.id);
+      const size = target.dataset.size || '';
+      if (SIZE_KEYS.includes(size)) toggleSize(id, size);
+      break;
+    }
     case 'open-detail': {
       openDetail(Number(target.dataset.id));
       break;
@@ -2152,6 +2251,9 @@ function onDocumentChange(event) {
     renderGrid();
   } else if (t.id === 'caught-only') {
     app.caughtOnly = t.checked;
+    renderGrid();
+  } else if (t.id === 'size-filter' && t instanceof HTMLSelectElement) {
+    app.sizeFilter = t.value || '';
     renderGrid();
   } else if (t.id === 'import-file' && t instanceof HTMLInputElement) {
     handleImportFile(t.files?.[0], t);
