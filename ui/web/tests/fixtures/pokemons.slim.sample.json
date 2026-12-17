@@ -1,0 +1,5616 @@
+[
+  {
+    "id": 1,
+    "name": "bulbasaur",
+    "base_experience": 64,
+    "height": 7,
+    "weight": 69,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "grass"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "poison"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "overgrow"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "chlorophyll"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 49,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 49,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "razor-wind"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "egg"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "cut"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1.png"
+        }
+      }
+    },
+    "species": {
+      "name": "bulbasaur"
+    }
+  },
+  {
+    "id": 6,
+    "name": "charizard",
+    "base_experience": 240,
+    "height": 17,
+    "weight": 905,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fire"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "flying"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "blaze"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "solar-power"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 78,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 84,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 78,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 109,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "fire-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/6.png"
+        }
+      }
+    },
+    "species": {
+      "name": "charizard"
+    }
+  },
+  {
+    "id": 25,
+    "name": "pikachu",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 26,
+    "name": "raichu",
+    "base_experience": 218,
+    "height": 8,
+    "weight": 300,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 110,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up",
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/26.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/26.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/26.png"
+        }
+      }
+    },
+    "species": {
+      "name": "raichu"
+    }
+  },
+  {
+    "id": 133,
+    "name": "eevee",
+    "base_experience": 65,
+    "height": 3,
+    "weight": 65,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "normal"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "run-away"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "adaptability"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "anticipation"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "double-kick"
+        },
+        "learn": {
+          "level": 10,
+          "methods": [
+            "level-up",
+            "egg"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sand-attack"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/133.png"
+        }
+      }
+    },
+    "species": {
+      "name": "eevee"
+    }
+  },
+  {
+    "id": 150,
+    "name": "mewtwo",
+    "base_experience": 306,
+    "height": 20,
+    "weight": 1220,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "psychic"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "pressure"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "unnerve"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 106,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 110,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 154,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 130,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "comet-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/150.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/150.png"
+        }
+      }
+    },
+    "species": {
+      "name": "mewtwo"
+    }
+  },
+  {
+    "id": 474,
+    "name": "porygon-z",
+    "base_experience": 241,
+    "height": 9,
+    "weight": 340,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "normal"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "adaptability"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "download"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "analytic"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 70,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "headbutt"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/474.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/474.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/474.png"
+        }
+      }
+    },
+    "species": {
+      "name": "porygon-z"
+    }
+  },
+  {
+    "id": 658,
+    "name": "greninja",
+    "base_experience": 239,
+    "height": 15,
+    "weight": 400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "water"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dark"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "torrent"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "protean"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 72,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 67,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 103,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 71,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 122,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "pound"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "ice-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "razor-wind"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/658.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/658.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/658.png"
+        }
+      }
+    },
+    "species": {
+      "name": "greninja"
+    }
+  },
+  {
+    "id": 670,
+    "name": "floette",
+    "base_experience": 130,
+    "height": 2,
+    "weight": 9,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "flower-veil"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "symbiosis"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 54,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 47,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 98,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 52,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "vine-whip"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "razor-leaf"
+        },
+        "learn": {
+          "level": 15,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/670.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/670.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/670.png"
+        }
+      }
+    },
+    "species": {
+      "name": "floette"
+    }
+  },
+  {
+    "id": 718,
+    "name": "zygarde-50",
+    "base_experience": 270,
+    "height": 50,
+    "weight": 3050,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dragon"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "ground"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "aura-break"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 108,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 121,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 81,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "bind"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "bite"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/718.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/718.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/718.png"
+        }
+      }
+    },
+    "species": {
+      "name": "zygarde"
+    }
+  },
+  {
+    "id": 744,
+    "name": "rockruff",
+    "base_experience": 56,
+    "height": 5,
+    "weight": 92,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "keen-eye"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "vital-spirit"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "steadfast"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 30,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sand-attack"
+        },
+        "learn": {
+          "level": 4,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/744.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/744.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/744.png"
+        }
+      }
+    },
+    "species": {
+      "name": "rockruff"
+    }
+  },
+  {
+    "id": 745,
+    "name": "lycanroc-midday",
+    "base_experience": 170,
+    "height": 8,
+    "weight": 250,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "keen-eye"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "sand-rush"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "steadfast"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 112,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sand-attack"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/745.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/745.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/745.png"
+        }
+      }
+    },
+    "species": {
+      "name": "lycanroc"
+    }
+  },
+  {
+    "id": 774,
+    "name": "minior-red-meteor",
+    "base_experience": 154,
+    "height": 3,
+    "weight": 400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "flying"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "shields-down"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 29,
+          "methods": [
+            "level-up",
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "double-edge"
+        },
+        "learn": {
+          "level": 43,
+          "methods": [
+            "level-up",
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/774.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/774.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/774.png"
+        }
+      }
+    },
+    "species": {
+      "name": "minior"
+    }
+  },
+  {
+    "id": 778,
+    "name": "mimikyu-disguised",
+    "base_experience": 167,
+    "height": 2,
+    "weight": 7,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "ghost"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "disguise"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 96,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "scratch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/778.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/778.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/778.png"
+        }
+      }
+    },
+    "species": {
+      "name": "mimikyu"
+    }
+  },
+  {
+    "id": 801,
+    "name": "magearna",
+    "base_experience": 270,
+    "height": 10,
+    "weight": 805,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "steel"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "soul-heart"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 130,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sonic-boom"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/801.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/801.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/801.png"
+        }
+      }
+    },
+    "species": {
+      "name": "magearna"
+    }
+  },
+  {
+    "id": 893,
+    "name": "zarude",
+    "base_experience": 300,
+    "height": 18,
+    "weight": 700,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dark"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "grass"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "leaf-guard"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 120,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 70,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "scratch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/893.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/893.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/893.png"
+        }
+      }
+    },
+    "species": {
+      "name": "zarude"
+    }
+  },
+  {
+    "id": 1007,
+    "name": "koraidon",
+    "base_experience": 335,
+    "height": 25,
+    "weight": 3030,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fighting"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dragon"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "orichalcum-pulse"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1007.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1007.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1007.png"
+        }
+      }
+    },
+    "species": {
+      "name": "koraidon"
+    }
+  },
+  {
+    "id": 1008,
+    "name": "miraidon",
+    "base_experience": 335,
+    "height": 35,
+    "weight": 2400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dragon"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "hadron-engine"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1008.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1008.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1008.png"
+        }
+      }
+    },
+    "species": {
+      "name": "miraidon"
+    }
+  },
+  {
+    "id": 1017,
+    "name": "ogerpon",
+    "base_experience": 275,
+    "height": 12,
+    "weight": 398,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "grass"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "defiant"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 120,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 84,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 96,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 110,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "slam"
+        },
+        "learn": {
+          "level": 18,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "vine-whip"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1017.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1017.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/1017.png"
+        }
+      }
+    },
+    "species": {
+      "name": "ogerpon"
+    }
+  },
+  {
+    "id": 10001,
+    "name": "deoxys-attack",
+    "base_experience": 270,
+    "height": 17,
+    "weight": 608,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "psychic"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "pressure"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 180,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 20,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 180,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 20,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 150,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "fire-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "ice-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10001.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10001.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10001.png"
+        }
+      }
+    },
+    "species": {
+      "name": "deoxys"
+    }
+  },
+  {
+    "id": 10034,
+    "name": "charizard-mega-x",
+    "base_experience": 285,
+    "height": 17,
+    "weight": 1105,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fire"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dragon"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "tough-claws"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 78,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 130,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 111,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 130,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "fire-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "scratch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10034.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10034.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10034.png"
+        }
+      }
+    },
+    "species": {
+      "name": "charizard"
+    }
+  },
+  {
+    "id": 10061,
+    "name": "floette-eternal",
+    "base_experience": 243,
+    "height": 2,
+    "weight": 9,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "flower-veil"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "symbiosis"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 74,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 67,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 125,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 128,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 92,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "vine-whip"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "hyper-beam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "train"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10061.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10061.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10061.png"
+        }
+      }
+    },
+    "species": {
+      "name": "floette"
+    }
+  },
+  {
+    "id": 10085,
+    "name": "pikachu-cosplay",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "slam"
+        },
+        "learn": {
+          "level": 37,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tail-whip"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10085.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10085.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10085.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10091,
+    "name": "rattata-alola",
+    "base_experience": 51,
+    "height": 3,
+    "weight": 38,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dark"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "normal"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "gluttony"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "hustle"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "thick-fat"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 30,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 56,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 25,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 72,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "headbutt"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "double-edge"
+        },
+        "learn": {
+          "level": 27,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10091.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10091.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10091.png"
+        }
+      }
+    },
+    "species": {
+      "name": "rattata"
+    }
+  },
+  {
+    "id": 10094,
+    "name": "pikachu-original-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10094.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10094.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10094.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10095,
+    "name": "pikachu-hoenn-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10095.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10095.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10095.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10096,
+    "name": "pikachu-sinnoh-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10096.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10096.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10096.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10097,
+    "name": "pikachu-unova-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10097.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10097.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10097.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10098,
+    "name": "pikachu-kalos-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10098.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10098.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10098.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10099,
+    "name": "pikachu-alola-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10099.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10099.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10099.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10148,
+    "name": "pikachu-partner-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10148.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10148.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10148.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10160,
+    "name": "pikachu-world-cap",
+    "base_experience": 112,
+    "height": 4,
+    "weight": 60,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "static"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "lightning-rod"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 35,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "pay-day"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10160.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10160.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10160.png"
+        }
+      }
+    },
+    "species": {
+      "name": "pikachu"
+    }
+  },
+  {
+    "id": 10116,
+    "name": "greninja-battle-bond",
+    "base_experience": 239,
+    "height": 15,
+    "weight": 400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "water"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dark"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "battle-bond"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 72,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 67,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 103,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 71,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 122,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "pound"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "ice-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "razor-wind"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10116.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10116.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10116.png"
+        }
+      }
+    },
+    "species": {
+      "name": "greninja"
+    }
+  },
+  {
+    "id": 10118,
+    "name": "zygarde-10-power-construct",
+    "base_experience": 243,
+    "height": 12,
+    "weight": 335,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dragon"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "ground"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "power-construct"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 54,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 71,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 61,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "bind"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "bite"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10118.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10118.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10118.png"
+        }
+      }
+    },
+    "species": {
+      "name": "zygarde"
+    }
+  },
+  {
+    "id": 10126,
+    "name": "lycanroc-midnight",
+    "base_experience": 170,
+    "height": 11,
+    "weight": 250,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "keen-eye"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "vital-spirit"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "no-guard"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 82,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "fire-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "tutor",
+            "train"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10126.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10126.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10126.png"
+        }
+      }
+    },
+    "species": {
+      "name": "lycanroc"
+    }
+  },
+  {
+    "id": 10130,
+    "name": "minior-orange-meteor",
+    "base_experience": 154,
+    "height": 3,
+    "weight": 400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "flying"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "shields-down"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 29,
+          "methods": [
+            "level-up",
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "double-edge"
+        },
+        "learn": {
+          "level": 43,
+          "methods": [
+            "level-up",
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10130.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10130.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10130.png"
+        }
+      }
+    },
+    "species": {
+      "name": "minior"
+    }
+  },
+  {
+    "id": 10143,
+    "name": "mimikyu-busted",
+    "base_experience": 167,
+    "height": 2,
+    "weight": 7,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "ghost"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "disguise"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 90,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 96,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "scratch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10143.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10143.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10143.png"
+        }
+      }
+    },
+    "species": {
+      "name": "mimikyu"
+    }
+  },
+  {
+    "id": 10147,
+    "name": "magearna-original",
+    "base_experience": 300,
+    "height": 10,
+    "weight": 805,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "steel"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "fairy"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "soul-heart"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 130,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sonic-boom"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10147.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10147.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10147.png"
+        }
+      }
+    },
+    "species": {
+      "name": "magearna"
+    }
+  },
+  {
+    "id": 10151,
+    "name": "rockruff-own-tempo",
+    "base_experience": 56,
+    "height": 5,
+    "weight": 92,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "own-tempo"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 30,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 40,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sand-attack"
+        },
+        "learn": {
+          "level": 4,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10151.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10151.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10151.png"
+        }
+      }
+    },
+    "species": {
+      "name": "rockruff"
+    }
+  },
+  {
+    "id": 10152,
+    "name": "lycanroc-dusk",
+    "base_experience": 170,
+    "height": 8,
+    "weight": 250,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "tough-claws"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 117,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 110,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine",
+            "train"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "sand-attack"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10152.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10152.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10152.png"
+        }
+      }
+    },
+    "species": {
+      "name": "lycanroc"
+    }
+  },
+  {
+    "id": 10181,
+    "name": "zygarde-10",
+    "base_experience": 243,
+    "height": 12,
+    "weight": 335,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dragon"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "ground"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "aura-break"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 54,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 71,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 61,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "bind"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up",
+            "tutor"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "bite"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10181.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10181.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10181.png"
+        }
+      }
+    },
+    "species": {
+      "name": "zygarde"
+    }
+  },
+  {
+    "id": 10192,
+    "name": "zarude-dada",
+    "base_experience": 300,
+    "height": 18,
+    "weight": 700,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "dark"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "grass"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "leaf-guard"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 120,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 70,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 95,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 105,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "mega-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "scratch"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10192.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10192.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10192.png"
+        }
+      }
+    },
+    "species": {
+      "name": "zarude"
+    }
+  },
+  {
+    "id": 10196,
+    "name": "charizard-gmax",
+    "base_experience": 240,
+    "height": 280,
+    "weight": 10000,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fire"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "flying"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "blaze"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "solar-power"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 78,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 84,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 78,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 109,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10196.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10196.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10196.png"
+        }
+      }
+    },
+    "species": {
+      "name": "charizard"
+    }
+  },
+  {
+    "id": 10229,
+    "name": "growlithe-hisui",
+    "base_experience": 70,
+    "height": 8,
+    "weight": 227,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fire"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "rock"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "intimidate"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 2,
+        "ability": {
+          "name": "flash-fire"
+        },
+        "is_hidden": false
+      },
+      {
+        "slot": 3,
+        "ability": {
+          "name": "rock-head"
+        },
+        "is_hidden": true
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 75,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 45,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 50,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 55,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "double-kick"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "egg"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "tackle"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10229.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10229.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10229.png"
+        }
+      }
+    },
+    "species": {
+      "name": "growlithe"
+    }
+  },
+  {
+    "id": 10264,
+    "name": "koraidon-limited-build",
+    "base_experience": 335,
+    "height": 35,
+    "weight": 3030,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "fighting"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dragon"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "orichalcum-pulse"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": null,
+      "other": {
+        "official-artwork": {}
+      }
+    },
+    "species": {
+      "name": "koraidon"
+    }
+  },
+  {
+    "id": 10271,
+    "name": "miraidon-glide-mode",
+    "base_experience": 335,
+    "height": 28,
+    "weight": 2400,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "electric"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "dragon"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "hadron-engine"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 85,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 100,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 115,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "body-slam"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "take-down"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": null,
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10271.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10271.png"
+        }
+      }
+    },
+    "species": {
+      "name": "miraidon"
+    }
+  },
+  {
+    "id": 10272,
+    "name": "ursaluna-bloodmoon",
+    "base_experience": 275,
+    "height": 24,
+    "weight": 2900,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "ground"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "normal"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "minds-eye"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 113,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 70,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 120,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 135,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 65,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 52,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "fire-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "ice-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "thunder-punch"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10272.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10272.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10272.png"
+        }
+      }
+    },
+    "species": {
+      "name": "ursaluna"
+    }
+  },
+  {
+    "id": 10273,
+    "name": "ogerpon-wellspring-mask",
+    "base_experience": 275,
+    "height": 12,
+    "weight": 398,
+    "types": [
+      {
+        "slot": 1,
+        "type": {
+          "name": "grass"
+        }
+      },
+      {
+        "slot": 2,
+        "type": {
+          "name": "water"
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "slot": 1,
+        "ability": {
+          "name": "water-absorb"
+        },
+        "is_hidden": false
+      }
+    ],
+    "stats": [
+      {
+        "base_stat": 80,
+        "stat": {
+          "name": "hp"
+        }
+      },
+      {
+        "base_stat": 120,
+        "stat": {
+          "name": "attack"
+        }
+      },
+      {
+        "base_stat": 84,
+        "stat": {
+          "name": "defense"
+        }
+      },
+      {
+        "base_stat": 60,
+        "stat": {
+          "name": "special-attack"
+        }
+      },
+      {
+        "base_stat": 96,
+        "stat": {
+          "name": "special-defense"
+        }
+      },
+      {
+        "base_stat": 110,
+        "stat": {
+          "name": "speed"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "move": {
+          "name": "swords-dance"
+        },
+        "learn": {
+          "level": 0,
+          "methods": [
+            "machine"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "slam"
+        },
+        "learn": {
+          "level": 18,
+          "methods": [
+            "level-up"
+          ]
+        }
+      },
+      {
+        "move": {
+          "name": "vine-whip"
+        },
+        "learn": {
+          "level": 1,
+          "methods": [
+            "level-up"
+          ]
+        }
+      }
+    ],
+    "sprites": {
+      "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10273.png",
+      "other": {
+        "official-artwork": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10273.png",
+          "front_shiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10273.png"
+        }
+      }
+    },
+    "species": {
+      "name": "ogerpon"
+    }
+  }
+]

@@ -9,6 +9,7 @@ use std::io::BufWriter; // StreamExt 트레이트 임포트
 
 use crate::curation::Curation;
 use crate::model::pokemon::Pokemon;
+use crate::model::web::to_web_dataset;
 use anyhow::Result;
 use dotenv::dotenv;
 use fetch::client::PokeApiClient; // PokemonDetail 제거 (사용 안 함)
@@ -78,10 +79,29 @@ async fn main() -> Result<()> {
         info!("  - merged {merged}");
     }
 
+    // 화면(ui/web)은 PokeAPI 원본의 모든 필드를 쓰지 않는다.
+    // 버전 그룹 상세(66만 건)를 그대로 내보내면 JSON 이 250MB 가 되어
+    // iPhone Safari 가 메모리 부족으로 탭을 죽이고, 같은 화면을 다시 여는
+    // 무한 리로드("문제가 반복되어 이 웹페이지가 다시 로드되었습니다")가 된다.
+    let web = to_web_dataset(&outcome.data);
+    let json = serde_json::to_vec(&web)?;
+    info!(
+        "Web payload: {} pokemon, {} bytes ({:.1} KB/pokemon)",
+        web.len(),
+        json.len(),
+        if web.is_empty() {
+            0.0
+        } else {
+            json.len() as f64 / web.len() as f64 / 1024.0
+        }
+    );
+
     fs::create_dir_all("data")?; // 없으면 생성, 있으면 무시
     let file = File::create("data/pokemons.json")?;
-    let writer = BufWriter::new(file);
-    serde_json::to_writer_pretty(writer, &outcome.data)?;
+    let mut writer = BufWriter::new(file);
+    // gzip 압축률을 위해 공백 없는 형태로 쓴다(사람이 읽는 파일이 아니다).
+    std::io::Write::write_all(&mut writer, &json)?;
+    std::io::Write::flush(&mut writer)?;
 
     Ok(())
 }
