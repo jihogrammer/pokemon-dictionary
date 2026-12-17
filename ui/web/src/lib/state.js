@@ -28,6 +28,42 @@ export const NATURES = [
 
 export const EV_KEYS = ['hp', 'attack', 'defense', 'specialAttack', 'specialDefense', 'speed'];
 
+// 사이즈 마커: Z-A 미니앱과 같은 6가지 크기(XS·S·M·L·XL·우두머리 α)를
+// 도감 번호(종)마다 0(미기록)·1(잡음)·2(이로치) 로 기록한다.
+export const SIZE_KEYS = ['xs', 's', 'm', 'l', 'xl', 'alpha'];
+
+export const SIZE_LABELS = { xs: 'XS', s: 'S', m: 'M', l: 'L', xl: 'XL', alpha: 'α' };
+
+export const SIZE_NAMES = {
+  xs: '매우 작음',
+  s: '작음',
+  m: '보통',
+  l: '큼',
+  xl: '매우 큼',
+  alpha: '우두머리',
+};
+
+/** 탭할 때마다 미기록 → 잡음 → 이로치 → 미기록 순으로 돈다. */
+export function nextSizeState(value) {
+  return value === 1 ? 2 : value === 2 ? 0 : 1;
+}
+
+export function sizeMarksOf(state, speciesId) {
+  const marks = state?.sizes?.[speciesId];
+  return marks && typeof marks === 'object' ? marks : {};
+}
+
+export function sizeCountOf(state, speciesId) {
+  return SIZE_KEYS.reduce((n, key) => n + (sizeMarksOf(state, speciesId)[key] ? 1 : 0), 0);
+}
+
+/** 사이즈 마커가 하나라도 기록된 종의 수 */
+export function sizeSpeciesCount(state) {
+  return Object.values(state?.sizes || {}).filter(
+    (marks) => marks && SIZE_KEYS.some((key) => marks[key]),
+  ).length;
+}
+
 // 개체값(IV)도 노력치와 같은 6스탯을 쓴다. 값 범위만 0~31 로 다르다.
 export const IV_KEYS = EV_KEYS;
 export const IV_MAX = 31;
@@ -213,6 +249,24 @@ function normalizeIdList(list) {
   return [...ids].sort((a, b) => a - b);
 }
 
+function normalizeSizes(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const [key, value] of Object.entries(source)) {
+    const speciesId = toInt(key, 0);
+    if (speciesId <= 0) continue;
+    const marks = value && typeof value === 'object' ? value : {};
+    const entry = {};
+    for (const size of SIZE_KEYS) {
+      const state = clampInt(marks[size], 0, 2, 0);
+      if (state > 0) entry[size] = state;
+    }
+    // 기록이 하나도 없는 종은 상태에 남기지 않는다(Gist 파일을 가볍게 유지).
+    if (Object.keys(entry).length) out[speciesId] = entry;
+  }
+  return out;
+}
+
 export function createEmptyState() {
   return {
     version: STATE_VERSION,
@@ -220,6 +274,7 @@ export function createEmptyState() {
     owned: [],
     favorites: [],
     caught: [],
+    sizes: {},
   };
 }
 
@@ -239,12 +294,15 @@ export function normalizeState(raw) {
     typeof raw.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt))
       ? new Date(raw.updatedAt).toISOString()
       : new Date().toISOString();
+  // 예전 상태 파일에는 sizes 가 없다 → 빈 객체로 채워 오류 없이 읽는다.
+  const sizes = normalizeSizes(raw.sizes);
   return {
     version: STATE_VERSION,
     updatedAt,
     owned,
     favorites: normalizeIdList(raw.favorites).map(migrateSpeciesId).filter((id, i, arr) => arr.indexOf(id) === i).sort((a, b) => a - b),
     caught: normalizeIdList(raw.caught).map(migrateSpeciesId).filter((id, i, arr) => arr.indexOf(id) === i).sort((a, b) => a - b),
+    sizes,
   };
 }
 
@@ -267,7 +325,26 @@ export function saveLocalState(state) {
 }
 
 export function isEmptyState(state) {
-  return !state || (state.owned.length === 0 && state.favorites.length === 0 && state.caught.length === 0);
+  return (
+    !state ||
+    (state.owned.length === 0 &&
+      state.favorites.length === 0 &&
+      state.caught.length === 0 &&
+      sizeSpeciesCount(state) === 0)
+  );
+}
+
+function canonicalSizes(sizes) {
+  const out = [];
+  for (const speciesId of Object.keys(sizes || {})
+    .map((key) => Number(key))
+    .filter((id) => Number.isFinite(id) && id > 0)
+    .sort((a, b) => a - b)) {
+    const marks = sizes[speciesId] || {};
+    const parts = SIZE_KEYS.filter((key) => marks[key]).map((key) => `${key}${marks[key]}`);
+    if (parts.length) out.push(`${speciesId}:${parts.join(',')}`);
+  }
+  return out;
 }
 
 function canonicalOwned(entry) {
@@ -297,6 +374,7 @@ export function canonicalState(state) {
     owned,
     favorites: [...(state.favorites || [])].sort((a, b) => a - b),
     caught: [...(state.caught || [])].sort((a, b) => a - b),
+    sizes: canonicalSizes(state.sizes),
   });
 }
 
@@ -349,12 +427,27 @@ export function mergeStates(local, remote) {
   }
   const favorites = [...new Set([...(local.favorites || []), ...(remote.favorites || [])])].sort((a, b) => a - b);
   const caught = [...new Set([...(local.caught || []), ...(remote.caught || [])])].sort((a, b) => a - b);
+  // 사이즈 마커는 종·크기마다 더 많이 기록된 쪽(1 잡음 < 2 이로치)을 남긴다.
+  const sizes = {};
+  for (const source of [remote.sizes || {}, local.sizes || {}]) {
+    for (const [key, marks] of Object.entries(source)) {
+      const speciesId = Number(key);
+      if (!Number.isFinite(speciesId) || speciesId <= 0 || !marks) continue;
+      const merged = { ...(sizes[speciesId] || {}) };
+      for (const size of SIZE_KEYS) {
+        const value = Number(marks[size]) || 0;
+        if (value > (merged[size] || 0)) merged[size] = Math.min(2, value);
+      }
+      if (Object.keys(merged).length) sizes[speciesId] = merged;
+    }
+  }
   return {
     version: STATE_VERSION,
     updatedAt: new Date().toISOString(),
     owned: ordered,
     favorites,
     caught,
+    sizes,
   };
 }
 

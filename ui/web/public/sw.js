@@ -3,7 +3,7 @@
  * - GitHub API(api.github.com)는 절대 캐시하지 않는다. 보유 데이터는 항상 최신이어야 한다.
  * - GitHub Pages 하위 경로(/pokemon-dictionary/)와 루트 배포 모두에서 동작하도록 상대 경로를 쓴다.
  */
-const CACHE_NAME = 'pokemon-dictionary-shell-v3';
+const CACHE_NAME = 'pokemon-dictionary-shell-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

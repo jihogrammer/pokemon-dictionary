@@ -502,6 +502,17 @@ textarea:focus {
   padding-right: 28px;
 }
 
+#size-filter {
+  width: auto;
+  flex: none;
+  padding: 5px 26px 5px 10px;
+  border-radius: 999px;
+  border-color: var(--border);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
 .type-chips {
   display: flex;
   flex-wrap: wrap;
@@ -728,6 +739,76 @@ textarea:focus {
   right: 6px;
   display: flex;
   gap: 4px;
+}
+
+/* ---------- 사이즈 마커 (XS·S·M·L·XL·α) ----------
+ * 카드에는 항상 6칸을 그려 두고 상태(미기록/잡음/이로치)는 색만 바꾼다.
+ * 그래야 사이즈 마커가 붙어도 모든 카드 높이가 같아 가상화 행 높이가 흔들리지 않는다. */
+.card-sizes {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  height: 15px;
+  overflow: hidden;
+}
+
+.sz-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sz-mark.sz-alpha {
+  font-size: 10px;
+  padding: 0 4px;
+}
+
+.sz-mark.on {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--ok);
+  color: #fff;
+}
+
+/* XL·α 는 다른 크기와 구분되게 강조색을 쓴다(미니앱의 마젠타 자리). */
+.sz-mark.sz-xl.on,
+.sz-mark.sz-alpha.on {
+  background: var(--accent);
+}
+
+.sz-mark.sh {
+  position: relative;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--gold) 70%, #7a5a00);
+  background: linear-gradient(160deg, #ffe9b0, #f0a90a);
+  color: #3a2600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 5px rgba(255, 199, 60, 0.45);
+}
+
+.sz-mark.sh::after {
+  content: '★';
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
 }
 
 .icon-toggle {
@@ -1087,6 +1168,11 @@ textarea:focus {
   margin-top: 20px;
 }
 
+/* 상세 요약 칸 안에 들어가는 사이즈 섹션은 위 간격을 flex gap 에 맡긴다. */
+.detail-summary .detail-section {
+  margin-top: 0;
+}
+
 .detail-section > h3 {
   font-size: 15px;
   font-weight: 800;
@@ -1307,6 +1393,79 @@ textarea:focus {
   background: var(--text);
   color: var(--bg);
   border-color: var(--text);
+}
+
+/* ---------- 상세 모달의 사이즈 토글 ---------- */
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 420px;
+}
+
+.size-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 7px 2px 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-soft);
+}
+
+.size-btn b {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.size-btn em {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.size-btn.sz-alpha b {
+  font-size: 15px;
+}
+
+.size-btn.on {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--ok);
+  color: #fff;
+}
+
+.size-btn.on em {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.size-btn.sz-xl.on,
+.size-btn.sz-alpha.on {
+  background: var(--accent);
+}
+
+.size-btn.sh {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--gold) 70%, #7a5a00);
+  background: linear-gradient(160deg, #ffe9b0, #f0a90a);
+  color: #3a2600;
+}
+
+.size-btn.sh em {
+  color: #6b4a00;
 }
 
 .ev-grid {
@@ -1774,6 +1933,10 @@ textarea:focus {
   }
 
   #sort-select {
+    width: 100%;
+  }
+
+  #size-filter {
     width: 100%;
   }
 
