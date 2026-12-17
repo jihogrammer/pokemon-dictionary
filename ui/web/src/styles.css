@@ -590,6 +590,17 @@ textarea:focus {
   gap: 12px;
 }
 
+/* 가상 스크롤: 화면 주변 행만 DOM에 두고, 위/아래 여백으로 전체 높이를 유지한다. */
+.grid.grid-virtual > .card {
+  height: var(--pd-card-h);
+}
+
+.grid-spacer {
+  grid-column: 1 / -1;
+  width: 100%;
+  pointer-events: none;
+}
+
 .card {
   position: relative;
   background: var(--surface);
@@ -673,6 +684,13 @@ textarea:focus {
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   line-height: 1.25;
+  /* 이름 길이와 무관하게 카드 높이를 일정하게 유지 (무한 스크롤 가상화의 행 높이 계산) */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
 }
 
 .card-sub {
@@ -685,7 +703,8 @@ textarea:focus {
 
 .card-types {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 4px;
   margin-top: 5px;
 }
@@ -768,12 +787,6 @@ textarea:focus {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-}
-
-.load-more-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 22px 0 0;
 }
 
 /* Type colors */

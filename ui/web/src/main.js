@@ -38,7 +38,10 @@ import { SyncManager } from './lib/sync.js';
 import { choseongHaystack, isChoseongToken } from './lib/hangul.js';
 import { applyHomeFormPolicy } from './lib/forms.js';
 
-const PAGE_SIZE = 48;
+// 검색 결과처럼 작은 목록은 한 번에 다 그리고, 이보다 많으면 화면 주변 행만 DOM에 둔다.
+const VIRTUAL_THRESHOLD = 60;
+// 화면 위·아래로 미리 그려 둘 행 수 (빠르게 스크롤해도 빈 화면이 보이지 않을 만큼만)
+const OVERSCAN_ROWS = 2;
 
 const app = {
   data: [],
@@ -48,7 +51,9 @@ const app = {
   dataSource: 'loading',
   dataVersion: '',
   dataError: '',
-  loadedCount: PAGE_SIZE,
+  filtered: [],
+  ownedCounts: new Map(),
+  gridView: null,
   query: '',
   typeFilters: [],
   sort: 'id-asc',
@@ -381,9 +386,6 @@ function renderShell() {
         </div>
         <div id="grid" class="grid" data-testid="pokemon-grid"></div>
         <div id="grid-empty" class="empty-state" data-testid="grid-empty" hidden></div>
-        <div class="load-more-wrap">
-          <button type="button" class="btn" id="load-more" data-action="load-more" data-testid="load-more" hidden>더 보기</button>
-        </div>
       </section>
 
       <section id="owned-view" aria-label="내 보유 포켓몬" hidden>
@@ -430,7 +432,6 @@ function renderTypeChips() {
 
 /** 타입 칩 토글: 최대 2개. 2개를 넘기면 먼저 고른 타입을 밀어낸다. */
 function toggleTypeFilter(slug) {
-  app.loadedCount = PAGE_SIZE;
   if (!slug) {
     app.typeFilters = [];
     renderTypeChips();
@@ -552,7 +553,6 @@ function applyDataset(data, source, version) {
   app.dataError = '';
   app.index = buildIndex(app.data);
   app.byId = new Map(app.index.map((entry) => [entry.id, entry]));
-  if (app.loadedCount > app.data.length) app.loadedCount = PAGE_SIZE;
   renderDataStatus();
   if (app.tab === 'dex') renderGrid();
   else renderOwned();
@@ -588,6 +588,8 @@ async function initData() {
 function attachImageFallbacks(container) {
   if (!container) return;
   container.querySelectorAll('img[data-fallback]').forEach((img) => {
+    if (img.dataset.fallbackBound === '1') return;
+    img.dataset.fallbackBound = '1';
     const applyFallback = () => {
       const fallback = img.dataset.fallback;
       if (fallback && img.dataset.fallbackTried !== '1' && img.src !== fallback) {
@@ -635,13 +637,271 @@ function cardHtml(entry, ownedCounts) {
   `;
 }
 
+function collectOwnedCounts() {
+  const ownedCounts = new Map();
+  for (const entry of app.state.owned) {
+    ownedCounts.set(entry.speciesId, (ownedCounts.get(entry.speciesId) || 0) + 1);
+  }
+  return ownedCounts;
+}
+
+function createCardNode(entry) {
+  const template = document.createElement('template');
+  template.innerHTML = cardHtml(entry, app.ownedCounts).trim();
+  return template.content.firstElementChild;
+}
+
+/** 창 밖으로 밀려난 카드: 이미지 비트맵이 붙잡히지 않도록 src 를 떼고 DOM에서 뺀다. */
+function releaseCardNode(node) {
+  if (!node) return;
+  node.querySelectorAll('img').forEach((img) => {
+    img.removeAttribute('src');
+    img.removeAttribute('srcset');
+  });
+  node.remove();
+}
+
+/** 즐겨찾기·수집 체크·보유 배지가 바뀌었을 때 카드 DOM(이미지 포함)을 다시 만들지 않고 표시만 갱신한다. */
+function updateCardState(node, entry) {
+  if (!node || !entry) return;
+  const id = entry.id;
+  const fav = app.state.favorites.includes(id);
+  const caught = app.state.caught.includes(id);
+  const favBtn = node.querySelector(`[data-testid="fav-${id}"]`);
+  if (favBtn) {
+    favBtn.classList.toggle('active', fav);
+    favBtn.setAttribute('aria-pressed', String(fav));
+    favBtn.textContent = fav ? '★' : '☆';
+  }
+  const caughtBtn = node.querySelector(`[data-testid="caught-${id}"]`);
+  if (caughtBtn) {
+    caughtBtn.classList.toggle('active', caught);
+    caughtBtn.setAttribute('aria-pressed', String(caught));
+    caughtBtn.textContent = caught ? '✓' : '○';
+  }
+  const count = app.ownedCounts.get(id) || 0;
+  let badge = node.querySelector('.owned-badge');
+  if (count > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'owned-badge';
+      node.appendChild(badge);
+    }
+    badge.dataset.testid = `owned-badge-${id}`;
+    badge.textContent = `보유 ${count}`;
+  } else if (badge) {
+    badge.remove();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 무한 스크롤 — 화면 주변 행만 DOM에 두는 윈도우 가상화
+// ---------------------------------------------------------------------------
+function createGridView() {
+  return {
+    mode: 'none',
+    entries: null,
+    dataRef: null,
+    width: 0,
+    cols: 1,
+    rowH: 0,
+    gap: 0,
+    stride: 0,
+    startRow: -1,
+    endRow: -1,
+    cards: new Map(),
+    topSpacer: null,
+    bottomSpacer: null,
+  };
+}
+
+/** 목록과 무관한 빈 그리드 상태로 되돌린다. */
+function resetGridDom(grid) {
+  grid.classList.remove('grid-virtual');
+  grid.style.removeProperty('--pd-card-h');
+  grid.replaceChildren();
+  app.filtered = [];
+  app.gridView = createGridView();
+}
+
+/**
+ * 첫 카드 하나를 잠깐 그려 실제 열 개수와 카드(행) 높이를 잰다.
+ * 잰 값은 같은 작업 안에서 바로 창 렌더로 바뀌므로 화면에는 그려지지 않는다.
+ */
+function measureGridLayout(entries) {
+  const grid = document.getElementById('grid');
+  grid.classList.remove('grid-virtual');
+  grid.style.removeProperty('--pd-card-h');
+  const probe = createCardNode(entries[0]);
+  grid.replaceChildren(probe);
+  const cs = getComputedStyle(grid);
+  const tracks = cs.gridTemplateColumns.split(' ').filter((value) => value && value !== 'none');
+  const rect = probe.getBoundingClientRect();
+  const view = createGridView();
+  view.mode = 'virtual';
+  view.cols = Math.max(1, tracks.length);
+  view.gap = parseFloat(cs.rowGap) || 0;
+  view.rowH = rect.height;
+  view.stride = view.rowH + view.gap;
+  view.width = grid.clientWidth;
+  probe.remove();
+  return view;
+}
+
+function remeasureVirtualGrid() {
+  const grid = document.getElementById('grid');
+  const entries = app.filtered;
+  if (!grid || !entries.length) return;
+  const view = measureGridLayout(entries);
+  view.entries = entries;
+  view.dataRef = app.data;
+  app.gridView = view;
+  grid.classList.add('grid-virtual');
+  grid.style.setProperty('--pd-card-h', `${view.rowH}px`);
+  renderGridWindow({ reset: true });
+}
+
+function ensureGridSpacer(view, side, height) {
+  const key = side === 'top' ? 'topSpacer' : 'bottomSpacer';
+  let el = view[key];
+  if (!(height > 0)) {
+    if (el) {
+      el.remove();
+      view[key] = null;
+    }
+    return null;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'grid-spacer';
+    el.dataset.spacer = side;
+    el.setAttribute('aria-hidden', 'true');
+    view[key] = el;
+  }
+  el.style.height = `${Math.round(height * 1000) / 1000}px`;
+  return el;
+}
+
+function computeWindowRows(grid, view, totalRows) {
+  const gridTop = grid.getBoundingClientRect().top + window.scrollY;
+  const localTop = window.scrollY - gridTop;
+  const localBottom = window.scrollY + window.innerHeight - gridTop;
+  const stride = view.stride || 1;
+  let firstVisible = Math.floor(Math.max(0, localTop) / stride);
+  let lastVisible = Math.max(0, Math.floor(localBottom / stride));
+  firstVisible = Math.min(Math.max(0, firstVisible), totalRows - 1);
+  lastVisible = Math.min(Math.max(firstVisible, lastVisible), totalRows - 1);
+  return {
+    startRow: Math.max(0, firstVisible - OVERSCAN_ROWS),
+    endRow: Math.min(totalRows, lastVisible + 1 + OVERSCAN_ROWS),
+  };
+}
+
+/**
+ * 현재 스크롤 위치 주변 행만 DOM에 유지한다.
+ * - 남아 있는 카드는 그대로 두고 새로 들어온 카드만 만들어 끼워 넣는다(이미지 깜빡임 방지).
+ * - 위/아래 여백(spacer) 높이로 전체 스크롤 높이를 실제 목록 길이와 맞춰 둔다(스크롤 점프 방지).
+ */
+function renderGridWindow({ reset = false } = {}) {
+  const grid = document.getElementById('grid');
+  const view = app.gridView;
+  if (!grid || !view || view.mode !== 'virtual') return;
+  const entries = app.filtered;
+  if (!entries.length) return;
+
+  const totalRows = Math.ceil(entries.length / view.cols);
+  const { startRow, endRow } = computeWindowRows(grid, view, totalRows);
+  const startIndex = startRow * view.cols;
+  const endIndex = Math.min(endRow * view.cols, entries.length);
+  const cards = view.cards;
+
+  if (reset) {
+    for (const node of cards.values()) releaseCardNode(node);
+    cards.clear();
+    view.startRow = -1;
+    view.endRow = -1;
+  }
+
+  // 창 밖으로 나간 카드는 이미지 비트맵까지 놓아 준다.
+  for (const [idx, node] of [...cards]) {
+    if (idx < startIndex || idx >= endIndex) {
+      releaseCardNode(node);
+      cards.delete(idx);
+    }
+  }
+
+  // 새로 들어온 카드만 만든다.
+  const created = [];
+  for (let idx = startIndex; idx < endIndex; idx += 1) {
+    if (cards.has(idx)) continue;
+    const node = createCardNode(entries[idx]);
+    cards.set(idx, node);
+    created.push({ idx, node });
+  }
+  for (const { node } of created) attachImageFallbacks(node);
+
+  const topHeight = startRow > 0 ? startRow * view.stride - view.gap : 0;
+  const bottomRows = totalRows - endRow;
+  const bottomHeight = bottomRows > 0 ? bottomRows * view.stride - view.gap : 0;
+  const topSpacer = ensureGridSpacer(view, 'top', topHeight);
+  const bottomSpacer = ensureGridSpacer(view, 'bottom', bottomHeight);
+
+  // 새 카드를 도감 순서대로 제자리에 끼워 넣는다.
+  for (const { idx, node } of created) {
+    let anchor = null;
+    for (let j = idx + 1; j < endIndex; j += 1) {
+      if (!cards.has(j)) continue;
+      const candidate = cards.get(j);
+      if (candidate.isConnected) {
+        anchor = candidate;
+        break;
+      }
+    }
+    if (anchor) grid.insertBefore(node, anchor);
+    else if (bottomSpacer && bottomSpacer.isConnected) grid.insertBefore(node, bottomSpacer);
+    else grid.appendChild(node);
+  }
+
+  if (topSpacer && grid.firstElementChild !== topSpacer) grid.prepend(topSpacer);
+  if (bottomSpacer && grid.lastElementChild !== bottomSpacer) grid.appendChild(bottomSpacer);
+
+  view.startRow = startRow;
+  view.endRow = endRow;
+}
+
+function onGridScroll() {
+  if (app.tab !== 'dex' || app.dataStatus !== 'ready') return;
+  if (!app.gridView || app.gridView.mode !== 'virtual') return;
+  if (gridScrollRaf) return;
+  gridScrollRaf = requestAnimationFrame(() => {
+    gridScrollRaf = 0;
+    if (app.tab !== 'dex' || app.dataStatus !== 'ready') return;
+    renderGridWindow();
+  });
+}
+
+function onGridResize() {
+  if (gridResizeRaf) return;
+  gridResizeRaf = requestAnimationFrame(() => {
+    gridResizeRaf = 0;
+    if (app.tab !== 'dex' || app.dataStatus !== 'ready') return;
+    const grid = document.getElementById('grid');
+    const view = app.gridView;
+    if (!grid || !view || view.mode !== 'virtual') return;
+    if (grid.clientWidth !== view.width) remeasureVirtualGrid();
+    else renderGridWindow();
+  });
+}
+
+let gridScrollRaf = 0;
+let gridResizeRaf = 0;
+
 function renderGrid() {
   const grid = document.getElementById('grid');
   const meta = document.getElementById('result-count');
   const summary = document.getElementById('collection-summary');
   const empty = document.getElementById('grid-empty');
-  const loadMore = document.getElementById('load-more');
-  if (!grid || !meta || !empty || !loadMore) return;
+  if (!grid || !meta || !empty) return;
 
   if (summary) {
     summary.textContent = `즐겨찾기 ${app.state.favorites.length} · 수집 ${app.state.caught.length} · 보유 ${app.state.owned.length}`;
@@ -649,50 +909,86 @@ function renderGrid() {
 
   if (app.dataStatus === 'loading') {
     meta.textContent = '데이터 불러오는 중…';
-    grid.innerHTML = '';
+    resetGridDom(grid);
     empty.hidden = true;
-    loadMore.hidden = true;
     return;
   }
 
   if (app.dataStatus === 'error') {
     meta.textContent = '데이터를 불러오지 못했습니다';
-    grid.innerHTML = '';
+    resetGridDom(grid);
     empty.hidden = false;
     empty.innerHTML = `<p>${esc(app.dataError)}</p><button type="button" class="btn btn-primary" data-action="retry-data" data-testid="retry-data">다시 시도</button>`;
-    loadMore.hidden = true;
     return;
   }
 
   const filtered = getFilteredEntries();
   const total = app.index.length;
-  const shown = filtered.slice(0, app.loadedCount);
   const isFiltered = Boolean(app.query.trim() || app.typeFilters.length || app.favOnly || app.caughtOnly);
+  const virtual = filtered.length > VIRTUAL_THRESHOLD;
+  app.filtered = filtered;
+  app.ownedCounts = collectOwnedCounts();
+
   meta.textContent = isFiltered
     ? `검색 결과 ${filtered.length.toLocaleString()}마리`
-    : `전체 ${total.toLocaleString()}마리 중 ${shown.length.toLocaleString()}마리 표시`;
-
-  const ownedCounts = new Map();
-  for (const entry of app.state.owned) {
-    ownedCounts.set(entry.speciesId, (ownedCounts.get(entry.speciesId) || 0) + 1);
-  }
-  grid.innerHTML = shown.map((entry) => cardHtml(entry, ownedCounts)).join('');
-  attachImageFallbacks(grid);
+    : virtual
+      ? `전체 ${total.toLocaleString()}마리`
+      : `전체 ${total.toLocaleString()}마리 중 ${filtered.length.toLocaleString()}마리 표시`;
 
   if (filtered.length === 0) {
+    resetGridDom(grid);
     empty.hidden = false;
     empty.innerHTML = `<p>조건에 맞는 포켓몬이 없습니다. 검색어나 필터를 바꿔 보세요.</p><button type="button" class="btn" data-action="reset-filters" data-testid="reset-filters">필터 초기화</button>`;
-  } else {
-    empty.hidden = true;
-    empty.innerHTML = '';
+    return;
+  }
+  empty.hidden = true;
+  empty.innerHTML = '';
+
+  const prev = app.gridView;
+  const sameList =
+    Boolean(prev) &&
+    prev.dataRef === app.data &&
+    Array.isArray(prev.entries) &&
+    prev.entries.length === filtered.length &&
+    prev.entries.every((entry, i) => entry.id === filtered[i].id);
+
+  if (!virtual) {
+    // 검색 결과처럼 작은 목록은 한 번에 다 그린다.
+    if (sameList && prev.mode === 'small') {
+      prev.entries = filtered;
+      grid.querySelectorAll('[data-testid="pokemon-card"]').forEach((node, i) => updateCardState(node, filtered[i]));
+      return;
+    }
+    const view = createGridView();
+    view.mode = 'small';
+    view.entries = filtered;
+    view.dataRef = app.data;
+    app.gridView = view;
+    grid.classList.remove('grid-virtual');
+    grid.style.removeProperty('--pd-card-h');
+    grid.innerHTML = filtered.map((entry) => cardHtml(entry, app.ownedCounts)).join('');
+    attachImageFallbacks(grid);
+    return;
   }
 
-  if (shown.length < filtered.length) {
-    loadMore.hidden = false;
-    loadMore.textContent = `더 보기 (${Math.min(PAGE_SIZE, filtered.length - shown.length)}마리)`;
-  } else {
-    loadMore.hidden = true;
+  // 큰 목록: 화면 주변 행만 DOM에 둔다(무한 스크롤).
+  if (sameList && prev.mode === 'virtual') {
+    prev.entries = filtered;
+    for (const [idx, node] of prev.cards) {
+      if (filtered[idx]) updateCardState(node, filtered[idx]);
+    }
+    if (grid.clientWidth !== prev.width) remeasureVirtualGrid();
+    else renderGridWindow();
+    return;
   }
+
+  const view = measureGridLayout(filtered);
+  view.entries = filtered;
+  view.dataRef = app.data;
+  app.gridView = view;
+  grid.classList.add('grid-virtual');
+  grid.style.setProperty('--pd-card-h', `${view.rowH}px`);
+  renderGridWindow({ reset: true });
 }
 
 function resetFilters() {
@@ -700,7 +996,6 @@ function resetFilters() {
   app.typeFilters = [];
   app.favOnly = false;
   app.caughtOnly = false;
-  app.loadedCount = PAGE_SIZE;
   const search = document.getElementById('search-input');
   if (search) search.value = '';
   const clear = document.querySelector('.clear-btn');
@@ -1715,12 +2010,6 @@ function onClick(event) {
         input.focus();
       }
       target.hidden = true;
-      app.loadedCount = PAGE_SIZE;
-      renderGrid();
-      break;
-    }
-    case 'load-more': {
-      app.loadedCount += PAGE_SIZE;
       renderGrid();
       break;
     }
@@ -1836,7 +2125,6 @@ function onDocumentInput(event) {
   if (!(t instanceof HTMLElement)) return;
   if (t.id === 'search-input') {
     app.query = t.value || '';
-    app.loadedCount = PAGE_SIZE;
     const clear = document.querySelector('.clear-btn');
     if (clear) clear.hidden = !app.query;
     renderGrid();
@@ -1853,15 +2141,12 @@ function onDocumentChange(event) {
   if (!(t instanceof HTMLElement)) return;
   if (t.id === 'sort-select') {
     app.sort = t.value;
-    app.loadedCount = PAGE_SIZE;
     renderGrid();
   } else if (t.id === 'fav-only') {
     app.favOnly = t.checked;
-    app.loadedCount = PAGE_SIZE;
     renderGrid();
   } else if (t.id === 'caught-only') {
     app.caughtOnly = t.checked;
-    app.loadedCount = PAGE_SIZE;
     renderGrid();
   } else if (t.id === 'import-file' && t instanceof HTMLInputElement) {
     handleImportFile(t.files?.[0], t);
@@ -1937,6 +2222,8 @@ function init() {
   document.addEventListener('change', onDocumentChange);
   document.addEventListener('submit', onDocumentSubmit);
   document.addEventListener('keydown', onKeydown);
+  window.addEventListener('scroll', onGridScroll, { passive: true });
+  window.addEventListener('resize', onGridResize, { passive: true });
   window.addEventListener('online', () => sync.handleNetworkChange(true));
   window.addEventListener('offline', () => sync.handleNetworkChange(false));
 
